@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>p5.js Sketch</title>
+    <link rel="stylesheet" href="style.css" />
+    <!-- Patch canvas context creation so getImageData-heavy operations don't warn -->
+    <script>
+      const _getContext = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, attrs) {
+        if (type === "2d") attrs = { ...attrs, willReadFrequently: true };
+        return _getContext.call(this, type, attrs);
+      };
+    </script>
+    <!-- Load $fx SDK FIRST, before anything else -->
+    <script src="fxhash.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/p5.min.js"></script>
+  </head>
+  <body>
+    <div id="canvas-container">
+      <script src="sketch.js"></script>
+    </div>
+  </body>
+</html>

@@ -2,3 +2,8 @@ constructed-terrain.js
 PROJECT-SPEC.md
 .claude/settings.local.json
 .vscode/settings.json
+.superpowers/
+generate-palette-names.js
+palette-names-const.js
+colors.html
+chroma.min.js

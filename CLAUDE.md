@@ -28,3 +28,13 @@ Three-file structure:
 ## Determinism Requirement
 
 The sketch must be fully deterministic: the same `fxhash` token hash must always produce identical output. Do not use `Date`, `Math.random()`, external APIs, or any non-deterministic source. Only `$fx.rand()` for randomness.
+
+## Sketch Patterns
+
+- `const fxrand = $fx.rand` — alias used throughout for all PRNG calls
+- Renders to an off-screen `pg` graphics buffer at 4K (3840×2160), then scales to the display canvas via `image(pg, ...)`
+- `isPortrait` flag (set before `pg` is created in `setup()`) swaps W/H for 9:16 aspect ratio
+- Single-frame render: `noLoop()` in `setup()`, render happens once in `draw()` guarded by `pgReady`, then `$fx.preview()` is called
+- `keyPressed()` saves the full-res `pg` buffer as `<hash>.png` when `s`/`S` is pressed
+
+p5.js version: **1.9.4** (CDN, loaded in `index.html`).

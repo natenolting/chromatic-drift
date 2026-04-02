@@ -1,0 +1,73 @@
+# BUILD-LOG.md
+
+Tracks completed steps, deploys, and known gaps.
+
+---
+
+## Steps
+
+| Step | Description | Status | Date |
+|------|-------------|--------|------|
+| 1 | Grid system (Cell + Grid classes) | ✅ Complete | 2026-04-02 |
+| 2 | Two-canvas architecture + ColorField | ✅ Complete | 2026-04-02 |
+| 3 | Flat ColorField + element loop scaffold | ✅ Complete | 2026-04-02 |
+| 4 | Grid instantiation | ✅ Complete | 2026-04-02 |
+
+---
+
+## Known Gaps
+
+- Texture element type library (types beyond ColorField not yet defined)
+- Element selection logic (coverage thresholds → element count)
+- Palette trait breakpoints not decided
+- Vignette pass undecided
+
+## Step 2 — Files Changed
+
+- `sketch.js` — added `preload()`, `palettes`/`paletteNames` module vars, `elementsCanvas`, `ColorField` class, `measureCoverage()` function; wired all into `setup()` and `draw()`
+
+## Step 2 — Key Decisions
+
+- `isPortrait` and `paletteIndex` are both consumed in `setup()` using `fxrand()` in that order, preserving deterministic PRNG sequence
+- `paletteIndex` is stashed on `window._paletteIndex` so `draw()` can reference it without re-consuming a random value
+- `elementsCanvas` is created with no `background()` call, leaving it fully transparent
+- `measureCoverage()` samples every 8th pixel as specified; console.log of baseline (0.0) is in `draw()` per brief
+- Portrait probability is 0.25 (fxrand() < 0.25) — brief says "probability 0.25 portrait"
+
+## Step 2 — Review Fixes (2026-04-02)
+
+Applied four Must Fix items from Richard's review:
+
+1. `window._paletteIndex` removed — replaced with module-level `let paletteIndex` declared alongside other module vars; assigned directly in `setup()`, referenced directly in `draw()`.
+2. `console.log('elementsCanvas coverage:', ...)` removed from `draw()`.
+3. `measureCoverage(elementsCanvas)` call removed from `draw()` — function retained for Step 3 use.
+4. `isPortrait = fxrand() < 0.25` moved to before the first `canvasSize()` / `createCanvas()` call so the initial canvas is created at the correct orientation dimensions; `resizeCanvas` call after orientation set is no longer needed and was removed.
+
+## Step 3 — Files Changed
+
+- `sketch.js` — simplified `ColorField` (removed noise properties, replaced draw loop with flat `g.background()`); added element loop scaffold with 3 null placeholders and `elementsCanvas` composite in `draw()`
+
+## Step 3 — Key Decisions
+
+- `ColorField` constructor now takes only `paletteColor` — `pgW`/`pgH` args dropped since the flat fill needs no dimensions
+- Element loop calls `measureCoverage(elementsCanvas)` after each slot (including null slots where nothing was drawn) — baseline will always be 0.0 until real elements are added; this is intentional for the scaffold stage
+- `pg.image(elementsCanvas, 0, 0, pgW, pgH)` reuses the already-computed `pgW`/`pgH` locals from `draw()` as specified in the brief
+
+## Step 4 — Files Changed
+
+- `sketch.js` — added `let grid;` at module level; instantiated `Grid` in `draw()` after `colorField.draw(pg)` and before the element loop
+
+## Step 4 — Key Decisions
+
+- `cols` range is 4–16 inclusive via `Math.floor(fxrand() * 13)` — produces integers 0–12, added to 4
+- `rows` derived from `cols` and aspect ratio: `Math.round(cols * (pgH / pgW))` — maintains proportional grid
+- Grid instantiated with `pgW`/`pgH` from the already-computed locals in `draw()`, as specified
+- `fxrand()` for `cols` comes after `ColorField` constructor's `fxrand()` call — order preserved
+
+---
+
+## Deploy History
+
+| Step | Commit | Date |
+|------|--------|------|
+| 1 | 9083c51 (initial commit, scaffold + grid) | 2026-04-02 |

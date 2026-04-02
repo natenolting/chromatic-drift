@@ -12,6 +12,7 @@ Tracks completed steps, deploys, and known gaps.
 | 2 | Two-canvas architecture + ColorField | ✅ Complete | 2026-04-02 |
 | 3 | Flat ColorField + element loop scaffold | ✅ Complete | 2026-04-02 |
 | 4 | Grid instantiation | ✅ Complete | 2026-04-02 |
+| 5 | Palette expansion via suggestColor | ✅ Complete | 2026-04-02 |
 
 ---
 
@@ -63,6 +64,19 @@ Applied four Must Fix items from Richard's review:
 - `rows` derived from `cols` and aspect ratio: `Math.round(cols * (pgH / pgW))` — maintains proportional grid
 - Grid instantiated with `pgW`/`pgH` from the already-computed locals in `draw()`, as specified
 - `fxrand()` for `cols` comes after `ColorField` constructor's `fxrand()` call — order preserved
+
+## Step 5 — Files Changed
+
+- `sketch.js` — added `hexLuminance`, `hexToLch`, `lchToHex`, `suggestColor` color math helpers (lines 74–147); added `activePalette` expansion block in `draw()` after grid instantiation
+
+## Step 5 — Key Decisions
+
+- Color math helpers placed as a block below Grid system, above ColorField, per brief layout
+- `suggestColor()` is a pure function — zero `fxrand()` calls inside it; all randomness is in `expandCount` only
+- `activePalette` is a shallow copy (`[...palette]`) — the loaded `palettes` array is never mutated
+- `expandCount` fxrand() call (call #5) comes after `cols` (call #4) and after `ColorField` constructor (call #3) — order matches brief
+- `ColorField` still receives `palette[0]` parsed to RGB — equivalent to `activePalette[0]` since expansions are pushed, not prepended; `activePalette` is available for downstream element use in later steps
+- No debug logging added
 
 ---
 

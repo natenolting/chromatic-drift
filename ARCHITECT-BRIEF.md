@@ -180,3 +180,130 @@ Flag: this adds one `fxrand()` call. It must come after the `ColorField` constru
 - `grid.cells` is populated with correct `x`, `y`, `w`, `h` values
 - No other changes
 - Write `REVIEW-REQUEST.md` when done
+
+---
+
+## Step 5 — Palette expansion via suggestColor
+
+### Context
+- Steps 2–4 complete. Build on current `sketch.js`.
+- `colors.html` contains a `suggestColor(pal)` function using `chroma.js` — do NOT use chroma. Port the logic using pure JS color math (see below).
+- The expanded palette replaces the raw loaded palette for all downstream use.
+
+### What to build
+
+**1. Color math helpers — add as a block in `sketch.js` below the Grid system, above ColorField**
+
+```js
+// ─── Color math (no external dependencies) ───────────────────────────────────
+
+function hexLuminance(hex) {
+    const r = parseInt(hex.slice(1,3),16)/255;
+    const g = parseInt(hex.slice(3,5),16)/255;
+    const b = parseInt(hex.slice(5,7),16)/255;
+    const lin = c => c > 0.04045 ? Math.pow((c+0.055)/1.055, 2.4) : c/12.92;
+    const R = lin(r), G = lin(g), B = lin(b);
+    return R*0.2126729 + G*0.7151522 + B*0.0721750;
+}
+
+function hexToLch(hex) {
+    const r = parseInt(hex.slice(1,3),16)/255;
+    const g = parseInt(hex.slice(3,5),16)/255;
+    const b = parseInt(hex.slice(5,7),16)/255;
+    const lin = c => c > 0.04045 ? Math.pow((c+0.055)/1.055,2.4) : c/12.92;
+    const R = lin(r), G = lin(g), B = lin(b);
+    const X = R*0.4124564 + G*0.3575761 + B*0.1804375;
+    const Y = R*0.2126729 + G*0.7151522 + B*0.0721750;
+    const Z = R*0.0193339 + G*0.1191920 + B*0.9503041;
+    const f = t => t > 0.008856 ? Math.cbrt(t) : 7.787*t + 16/116;
+    const L = 116*f(Y) - 16;
+    const a = 500*(f(X/0.95047) - f(Y));
+    const bv = 200*(f(Y) - f(Z/1.08883));
+    const C = Math.sqrt(a*a + bv*bv);
+    let H = Math.atan2(bv, a)*180/Math.PI;
+    if (H < 0) H += 360;
+    return [L, C, H];
+}
+
+function lchToHex(L, C, H) {
+    const rad = H*Math.PI/180;
+    const a = C*Math.cos(rad), bv = C*Math.sin(rad);
+    const fy = (L+16)/116, fx = a/500+fy, fz = fy-bv/200;
+    const f3 = t => t*t*t > 0.008856 ? t*t*t : (t - 16/116)/7.787;
+    const X = f3(fx)*0.95047, Y = f3(fy), Z = f3(fz)*1.08883;
+    const lin2srgb = c => c > 0.0031308 ? 1.055*Math.pow(c,1/2.4)-0.055 : 12.92*c;
+    const toHex = c => Math.round(Math.max(0,Math.min(1,lin2srgb(c)))*255).toString(16).padStart(2,'0');
+    const Rv =  X*3.2404542 - Y*1.5371385 - Z*0.4985314;
+    const Gv = -X*0.9692660 + Y*1.8760108 + Z*0.0415560;
+    const Bv =  X*0.0556434 - Y*0.2040259 + Z*1.0572252;
+    return `#${toHex(Rv)}${toHex(Gv)}${toHex(Bv)}`;
+}
+
+// Port of suggestColor() from colors.html — same algorithm, no chroma dependency.
+// Finds the largest hue gap in the palette and suggests a color at its midpoint.
+// Iterative: call repeatedly, passing the updated palette each time.
+function suggestColor(pal) {
+    const DARK_THRESHOLD  = 0.10;
+    const LIGHT_THRESHOLD = 0.60;
+    const lums = pal.map(hexLuminance);
+    const hasDark  = lums.some(l => l < DARK_THRESHOLD);
+    const hasLight = lums.some(l => l > LIGHT_THRESHOLD);
+    const lchs = pal.map(hexToLch);
+    const hues = lchs.map(lch => lch[2]).sort((a, b) => a - b);
+    let maxGap = 0, gapStart = hues[hues.length - 1];
+    for (let i = 0; i < hues.length; i++) {
+        const gap = (hues[(i+1) % hues.length] - hues[i] + 360) % 360;
+        if (gap > maxGap) { maxGap = gap; gapStart = hues[i]; }
+    }
+    const novelH = (gapStart + maxGap/2) % 360;
+    const avgC = lchs.reduce((s, lch) => s + lch[1], 0) / lchs.length;
+    if (!hasDark)  return lchToHex(18, Math.min(avgC*0.9, 45), novelH);
+    if (!hasLight) return lchToHex(92, Math.min(avgC*0.3, 18), novelH);
+    const avgL = lchs.reduce((s, lch) => s + lch[0], 0) / lchs.length;
+    return lchToHex(avgL, avgC, novelH);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+```
+
+**2. Palette expansion in `draw()`**
+
+Inside the `if (!pgReady)` block, after the hex→RGB parse and before `ColorField` is instantiated:
+
+```js
+// Expand palette with 1–3 suggested colors (iterative — each call sees the updated set)
+const expandCount = 1 + Math.floor(fxrand() * 3); // 1, 2, or 3
+const activePalette = [...palette[paletteIndex]];
+for (let i = 0; i < expandCount; i++) {
+    activePalette.push(suggestColor(activePalette));
+}
+```
+
+`activePalette` is a local variable in `draw()`. All downstream code in this block that needs palette colors should use `activePalette` (an array of hex strings).
+
+**3. Update ColorField instantiation**
+
+`ColorField` currently receives a pre-parsed `[r, g_val, b]`. Update the hex parse to use `activePalette[0]` instead of `palette[paletteIndex][0]`.
+
+**4. fxrand() call order**
+
+New order in `draw()`:
+1. `isPortrait` — unchanged, set in `setup()`
+2. `paletteIndex` — unchanged, set in `setup()`
+3. `ColorField` constructor (`coverage`) — unchanged
+4. `cols` for grid — unchanged
+5. `expandCount` — new, `1 + Math.floor(fxrand() * 3)`
+
+`suggestColor()` is deterministic — no `fxrand()` inside it.
+
+### Constraints
+- `fxrand()` only — `suggestColor()` must not call `fxrand()` or any random function
+- `activePalette` starts as a shallow copy of `palette[paletteIndex]` — do not mutate the loaded `palettes` array
+- Color math helpers are pure functions — no side effects, no globals
+
+### Definition of done
+- `hexLuminance`, `hexToLch`, `lchToHex`, `suggestColor` added to `sketch.js`
+- `activePalette` built in `draw()` with 1–3 expansions
+- `ColorField` uses `activePalette[0]`
+- Browser renders without errors
+- Write `REVIEW-REQUEST.md` when done

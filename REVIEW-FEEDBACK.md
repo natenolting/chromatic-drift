@@ -152,3 +152,94 @@ PASS. Only lines 14 and 188–190 are affected. No other logic, constants, funct
 Order intact. No drift introduced.
 
 **Ready for Builder: YES. Signal Arch — Step 4 is clear.**
+
+---
+
+## Step 5 Review — 2026-04-02
+
+**Reviewer**: Richard
+**Step**: 5 — Palette expansion via suggestColor
+**Status**: APPROVED — no fixes required
+
+### Check 1 — Pure functions: no fxrand(), no side effects, no globals mutated
+
+PASS. `hexLuminance`, `hexToLch`, `lchToHex`, and `suggestColor` (lines 74–145) are all pure.
+A full-file scan confirms zero `fxrand()` references in that block. No globals are read or
+written inside any helper. All inputs arrive as parameters; all outputs are returned values.
+
+### Check 2 — suggestColor algorithm matches the brief
+
+PASS. Implementation (lines 126–145) matches exactly:
+
+- Luminance computed for all palette entries; dark (`< 0.10`) and light (`> 0.60`) flags derived.
+- Hues sorted ascending; adjacent pairs walked including the circular wraparound pair
+  `(hues[(i+1) % hues.length] - hues[i] + 360) % 360` to find the largest gap.
+- Novel hue placed at gap midpoint: `(gapStart + maxGap/2) % 360`.
+- Dark-balance branch (no dark found): `lchToHex(18, min(avgC*0.9, 45), novelH)`.
+- Light-balance branch (no light found): `lchToHex(92, min(avgC*0.3, 18), novelH)`.
+- Default branch (balanced): `lchToHex(avgL, avgC, novelH)`.
+
+Minor advisory: the wraparound expression at line 136 is non-obvious. A one-line comment
+explaining that `% hues.length` handles the circular last→first pair would help future readers.
+Not a blocker.
+
+### Check 3 — lchToHex correctly inverts hexToLch
+
+PASS. Pipeline verified:
+
+**Forward** (`hexToLch`): sRGB → linearize (IEC 61966-2-1 piecewise, threshold 0.04045) →
+XYZ D65 (standard sRGB matrix) → CIELab (D50 white `0.95047`/`1.08883`, piecewise `cbrt`
+with threshold 0.008856) → LCH polar, H in [0, 360).
+
+**Inverse** (`lchToHex`): LCH → Lab → XYZ → linear RGB (D65 matrix inverse, coefficients
+match standard) → sRGB gamma (threshold 0.0031308) → clamp → hex byte.
+
+The inverse `f3` (line 108) correctly inverts `f` (line 94): cubing when `t³ > 0.008856`,
+otherwise `(t - 16/116) / 7.787`. Mathematically sound. White-point scaling (`*0.95047`,
+`*1.08883`) is symmetric in both directions — round-trip is correct.
+
+Note: using D50 Lab normalization with a D65 XYZ matrix is a common implementation pattern
+(matching CSS Color 4 / many browser implementations). The pipeline is internally consistent;
+no action required.
+
+### Check 4 — activePalette is a shallow copy; palettes array never mutated
+
+PASS. Line 272: `const activePalette = [...palette]` spreads `palette` (a reference into
+`palettes[paletteIndex]`) into a new array. Hex strings are immutable primitives. `push()` on
+`activePalette` (lines 273–275) appends only to the copy. No direct write to `palette` or
+`palettes` exists anywhere in the file.
+
+### Check 5 — fxrand() call order: ColorField(#3) → cols(#4) → expandCount(#5)
+
+PASS. Cumulative order confirmed:
+
+| Call # | Location | Expression |
+|--------|----------|------------|
+| 1 | setup() line 224 | `isPortrait = fxrand() < 0.25` |
+| 2 | setup() line 227 | `paletteIndex = Math.floor(fxrand() * 1000)` |
+| 3 | draw() line 161 | `ColorField` constructor — `coverage = 0.3 + fxrand() * 0.65` |
+| 4 | draw() line 265 | `cols = 4 + Math.floor(fxrand() * 13)` |
+| 5 | draw() line 271 | `expandCount = 1 + Math.floor(fxrand() * 3)` |
+
+No fxrand() calls inside `suggestColor` or any color math helper. Order intact.
+
+### Check 6 — ColorField receives palette[0] parsed to RGB
+
+PASS. `ColorField` receives `palette[0]` parsed to RGB (lines 255–261). Since `activePalette`
+is built by spreading `palette` and pushing expansions (not prepending), `activePalette[0]`
+always equals `palette[0]`. Result is identical.
+
+Bob's open question #1 is valid — switching to `activePalette[0]` in Step 6 would be more
+explicit and future-proof once `activePalette` is promoted to module scope. No action at this step.
+
+### Check 7 — No debug logging
+
+PASS. Full-file scan for `console.log/warn/error/debug` returned zero matches.
+
+### Advisories (non-blocking)
+
+1. **Line 136** — Add a brief comment explaining the circular wraparound in the gap-finding loop.
+2. **Step 6** — Switch `ColorField` instantiation from `palette[0]` to `activePalette[0]` for
+   clarity, as noted in Bob's open question #1.
+
+**Ready for Builder: YES. Signal Arch — Step 5 is clear.**

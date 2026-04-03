@@ -7,8 +7,8 @@ Last updated: 2026-04-03
 
 ## Active Step
 
-**Step 15 — Next element type (TBD)**
-Steps 1–14 complete and committed. Ready for next direction from Project Owner.
+**Step 16 — Next element type (TBD)**
+Steps 1–15 complete and committed. Ready for next direction from Project Owner.
 
 ---
 

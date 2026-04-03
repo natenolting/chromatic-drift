@@ -28,6 +28,7 @@ Tracks completed steps, deploys, and known gaps.
 | 18 | Widen size ranges for RingScatterElement and TopoContourElement | ✅ Complete | 2026-04-03 |
 | 19 | RingScatterElement: per-segment stroke weight variation | ✅ Complete | 2026-04-03 |
 
+
 ---
 
 ## Known Gaps
@@ -144,5 +145,8 @@ Applied four Must Fix items from Richard's review:
 | 11 | fcc0b23 | 2026-04-03 |
 | 12 | 3656331 | 2026-04-03 |
 | 13 | 459b7f6 | 2026-04-03 |
+| 14–15 | 6339780, e07cbfa | 2026-04-03 |
+| 16–18 | 29db6a4 | 2026-04-03 |
+| 19 | 6aaabb5 | 2026-04-03 |
 | 14 | 6339780 | 2026-04-03 |
 | 15 | e07cbfa | 2026-04-03 |

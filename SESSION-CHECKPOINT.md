@@ -7,8 +7,8 @@ Last updated: 2026-04-03
 
 ## Active Step
 
-**Step 16 — Next element type (TBD)**
-Steps 1–15 complete and committed. Ready for next direction from Project Owner.
+**Step 20 — Next element type or refinement (TBD)**
+Steps 1–19 complete and committed. Ready for next direction from Project Owner.
 
 ---
 
@@ -23,7 +23,8 @@ Steps 1–15 complete and committed. Ready for next direction from Project Owner
   - `GrainElement`: scatters 30–80 colored rects per draw() call (Step 6, commit c613201)
   - `GridLineElement`: h/v lines with noise wobble through cell centers (Steps 7–8, 13)
   - `WaveElement`: filled sinusoidal ribbon with noise wobble on both edges (Steps 11, 13)
-  - `TopoContourElement`: concentric wobbly rings clipped to grid area, per-ring stroke weight (Steps 12–14)
+  - `TopoContourElement`: wobbly rings sized to grid area, per-ring stroke weight (Steps 12–15)
+  - `RingScatterElement`: 5–25 organic circles per area, per-segment calligraphic stroke weight (Steps 16–19)
   - Roll-based element selection: while loop up to 50 iterations, roll 1–4 (Step 10)
   - Palette bar at bottom of elementsCanvas for visual debugging
   - `grid` instantiated in `draw()` — cols 4–53 (fxrand), rows derived for square cells

@@ -450,7 +450,7 @@ class TopoContourElement {
 		this.cy = this.areaY + fxrand() * this.areaH;
 		// fxrand() #8: base radius — 5%–25% of the shorter area dimension
 		const minDim = Math.min(this.areaW, this.areaH);
-		this.baseRadius = minDim * (0.05 + fxrand() * 0.2);
+		this.baseRadius = minDim * (0.02 + fxrand() * 0.5);
 		// fxrand() #9: ring count — 4–16 rings
 		this.ringCount = 4 + Math.floor(fxrand() * 13);
 		// fxrand() #10: ring spacing — 0.3–0.8 of baseRadius / ringCount
@@ -492,6 +492,84 @@ class TopoContourElement {
 				const sinA = Math.sin(angle);
 				const wobble = this.noiseAmount * (noise(cosA * 2 + this.noiseOffset, sinA * 2 + i * 0.3) - 0.5) * 2;
 				g.vertex(this.cx + cosA * (rx + wobble), this.cy + sinA * (ry + wobble * this.aspectY));
+			}
+			g.endShape(CLOSE);
+		}
+	}
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+
+// ─── RingScatterElement ───────────────────────────────────────────────────────
+
+/**
+ * Textural element that scatters stroked circles of varying sizes across a
+ * randomly selected grid area. All circle positions, radii, and stroke weights
+ * are computed in the constructor. draw() is deterministic — no fxrand() inside.
+ */
+class RingScatterElement {
+	/**
+	 * @param {string[]} activePalette - Array of hex color strings.
+	 * @param {number} pgW - Width of the target graphics buffer.
+	 * @param {number} pgH - Height of the target graphics buffer.
+	 * @param {Grid} grid - The instantiated grid (module-level var).
+	 */
+	constructor(activePalette, pgW, pgH, grid) {
+		this.pgW = pgW;
+		this.pgH = pgH;
+		// fxrand() #1: color index — one color for all circles in this instance
+		const hex = activePalette[Math.floor(fxrand() * activePalette.length)];
+		const sh = hex.replace("#", "");
+		this.r = parseInt(sh.substring(0, 2), 16);
+		this.g = parseInt(sh.substring(2, 4), 16);
+		this.b = parseInt(sh.substring(4, 6), 16);
+		// fxrand() #2–#5: grid area selection — same pattern as GridLineElement
+		const startCol = Math.floor(fxrand() * grid.cols);
+		const startRow = Math.floor(fxrand() * grid.rows);
+		const cellsW = 1 + Math.floor(fxrand() * (grid.cols - startCol));
+		const cellsH = 1 + Math.floor(fxrand() * (grid.rows - startRow));
+		const endCol = startCol + cellsW - 1;
+		const endRow = startRow + cellsH - 1;
+		const topLeft = grid.cellAt(startCol, startRow);
+		const bottomRight = grid.cellAt(endCol, endRow);
+		const areaX = topLeft.x;
+		const areaY = topLeft.y;
+		const areaW = bottomRight.x + bottomRight.w - topLeft.x;
+		const areaH = bottomRight.y + bottomRight.h - topLeft.y;
+		// fxrand() #6: circle count — 5–25
+		this.count = 5 + Math.floor(fxrand() * 21);
+		// fxrand() #7+ (6 per circle): cx, cy, radius, weight, noiseOffset, noiseAmount
+		const minDim = Math.min(areaW, areaH);
+		this.circles = [];
+		for (let i = 0; i < this.count; i++) {
+			this.circles.push({
+				cx: areaX + fxrand() * areaW,
+				cy: areaY + fxrand() * areaH,
+				radius: minDim * (0.005 + fxrand() * 0.5), // 0.5%–50.5% of area minDim
+				weight: 1 + fxrand() * 4,                  // 1–5px stroke
+				noiseOffset: fxrand() * 999,                // unique noise position per circle
+				noiseAmount: minDim * (0.005 + fxrand() * 0.02), // 0.5%–2.5% of area minDim
+			});
+		}
+	}
+
+	/**
+	 * Draws scattered stroked circles across the selected grid area.
+	 * Consumes zero fxrand() calls — all randomness is in the constructor.
+	 * @param {p5.Graphics} g - The graphics buffer to draw onto (elementsCanvas).
+	 */
+	draw(g) {
+		g.noFill();
+		g.stroke(this.r, this.g, this.b);
+		for (const c of this.circles) {
+			g.strokeWeight(c.weight);
+			g.beginShape();
+			for (let s = 0; s <= 32; s++) {
+				const angle = (s / 32) * TWO_PI;
+				const cosA = Math.cos(angle);
+				const sinA = Math.sin(angle);
+				const wobble = c.noiseAmount * (noise(cosA * 2 + c.noiseOffset, sinA * 2) - 0.5) * 2;
+				g.vertex(c.cx + cosA * (c.radius + wobble), c.cy + sinA * (c.radius + wobble));
 			}
 			g.endShape(CLOSE);
 		}
@@ -602,7 +680,7 @@ function draw() {
 		while (measureCoverage(elementsCanvas) < colorField.threshold && drawCount < MAX_ELEMENT_DRAWS) {
 			// Roll selects element type. Range: 1–<number of element types>.
 			// As more elements are added: increase roll range and add a new case.
-			const roll = 1 + Math.floor(fxrand() * 4); // 1, 2, 3, or 4
+			const roll = 1 + Math.floor(fxrand() * 5); // 1, 2, 3, 4, or 5
 			let element;
 			switch (roll) {
 				case 1:
@@ -616,6 +694,9 @@ function draw() {
 					break;
 				case 4:
 					element = new TopoContourElement(activePalette, pgW, pgH, grid);
+					break;
+				case 5:
+					element = new RingScatterElement(activePalette, pgW, pgH, grid);
 					break;
 				default:
 					element = new GrainElement(activePalette, pgW, pgH);

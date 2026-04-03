@@ -1,24 +1,23 @@
-# Review Request — Step 15
+# Review Request — Step 18
 Date: 2026-04-03
 Ready for Review: YES
 
 ## Step
-Step 15 — TopoContourElement: remove hard clip, contain rings by geometry sizing
+Step 18 — Widen size ranges for RingScatterElement and TopoContourElement
 
 ## Files Changed
 
-- `sketch.js` — TopoContourElement constructor (~line 452): changed `minDim` source from `Math.min(pgW, pgH)` to `Math.min(this.areaW, this.areaH)` so baseRadius scales to the selected area
-- `sketch.js` — TopoContourElement draw() (~line 482): removed `g.drawingContext.save()`, `beginPath()`, `rect()`, `clip()`, and `restore()` — no more hard clip
+- `sketch.js` — TopoContourElement constructor (line 453): baseRadius range widened from 5%–25% to 2%–52% of area minDim
+- `sketch.js` — RingScatterElement constructor (line 548): circle radius range widened from 1%–9% to 0.5%–50.5% of area minDim
 
 ## Changes
 
-1. **baseRadius area-relative** — rings are now naturally sized to fit the area; no geometry should extend significantly beyond the area bounds
-2. **drawingContext removed** — the visible hard clip edge is gone; rings may softly exceed the area if the center is near an edge, which is intentional organic behavior
+1. **TopoContourElement baseRadius** — `minDim * (0.05 + fxrand() * 0.2)` → `minDim * (0.02 + fxrand() * 0.5)`; allows rings to span nearly the full area
+2. **RingScatterElement radius** — `minDim * (0.01 + fxrand() * 0.08)` → `minDim * (0.005 + fxrand() * 0.5)`; allows circles from tiny to nearly area-filling
 
 ## fxrand() count
 
-- Constructor: 15 (unchanged)
-- draw(): 0 (unchanged)
+- Unchanged for both classes — only multiplier constants changed.
 
 ## Open Questions
 

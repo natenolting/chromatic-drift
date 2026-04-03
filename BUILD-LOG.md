@@ -23,6 +23,9 @@ Tracks completed steps, deploys, and known gaps.
 | 13 | Perlin noise perturbation for WaveElement, TopoContourElement, GridLineElement | ✅ Complete | 2026-04-03 |
 | 14 | TopoContourElement: grid area containment + per-ring stroke weight variation | ✅ Complete | 2026-04-03 |
 | 15 | TopoContourElement: remove hard clip, contain rings by geometry sizing | ✅ Complete | 2026-04-03 |
+| 16 | RingScatterElement: scattered stroked circles across a grid area | ✅ Complete | 2026-04-03 |
+| 17 | RingScatterElement: organic noise perturbation per circle | ✅ Complete | 2026-04-03 |
+| 18 | Widen size ranges for RingScatterElement and TopoContourElement | ✅ Complete | 2026-04-03 |
 
 ---
 

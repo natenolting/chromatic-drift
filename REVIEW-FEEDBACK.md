@@ -512,6 +512,92 @@ PASS. GrainElement, GridLineElement, ColorField, grid instantiation, and all oth
 
 ---
 
+## Step 18 Review — 2026-04-03
+
+**Reviewer**: Richard
+**Step**: 18 — Widen size ranges for RingScatterElement and TopoContourElement
+**Status**: APPROVED — no fixes required
+
+### Check 1 — TopoContourElement baseRadius (line 453)
+
+PASS. `minDim * (0.02 + fxrand() * 0.5)` — matches brief exactly. Range 2%–52%. fxrand() call count unchanged. ✅
+
+### Check 2 — RingScatterElement radius (line 548)
+
+PASS. `minDim * (0.005 + fxrand() * 0.5)` — matches brief exactly. Range 0.5%–50.5%. Comment updated inline. fxrand() call count unchanged. ✅
+
+### Check 3 — No drift
+
+PASS. Only the two specified lines changed. ✅
+
+**Ready for Builder: YES. Signal Arch — Step 18 is clear.**
+
+---
+
+## Step 17 Review — 2026-04-03
+
+**Reviewer**: Richard
+**Step**: 17 — RingScatterElement: organic noise perturbation per circle
+**Status**: APPROVED — no fixes required
+
+### Check 1 — noiseOffset/noiseAmount added per circle
+
+PASS. Lines 550–551: `noiseOffset: fxrand() * 999` and `noiseAmount: minDim * (0.005 + fxrand() * 0.02)` correctly appended after weight. Per-circle fxrand() count is now 6. ✅
+
+### Check 2 — draw() vertex loop
+
+PASS. beginShape() before loop; s runs 0–32 (33 vertices); cosA/sinA cached per vertex; wobble uses 2D noise(cosA*2 + noiseOffset, sinA*2); vertex positions radially displaced; endShape(CLOSE) closes each ring. Zero fxrand() calls. ✅
+
+### Check 3 — No drift
+
+PASS. Only the two specified locations changed. Roll range, switch, and all other classes untouched. ✅
+
+### Should Fix (non-blocking)
+
+- sketch.js:541 — comment says "fxrand() #7+ (4 per circle): cx, cy, radius, weight" — now 6 per circle. Update to "fxrand() #7+ (6 per circle): cx, cy, radius, weight, noiseOffset, noiseAmount".
+
+**Ready for Builder: YES. Signal Arch — Step 17 is clear.**
+
+---
+
+## Step 16 Review — 2026-04-03
+
+**Reviewer**: Richard
+**Step**: 16 — RingScatterElement: scattered stroked circles across a grid area
+**Status**: APPROVED — no fixes required
+
+### Check 1 — Class placement
+
+PASS. Inserted after TopoContourElement closing separator (line 501), before measureCoverage JSDoc (line 571). Separator lines present on both sides. ✅
+
+### Check 2 — Constructor fxrand() count and order
+
+PASS. #1 color, #2 startCol, #3 startRow, #4 cellsW, #5 cellsH, #6 count, #7+ (cx, cy, radius, weight) × count. Variable total (6 + count*4) but deterministic per hash since count is fixed before the loop. ✅
+
+### Check 3 — Grid area bounds
+
+PASS. Same bounds logic as GridLineElement and TopoContourElement. cellsW/cellsH ≥ 1; endCol ≤ cols−1; endRow ≤ rows−1. cellAt(endCol, endRow) always valid. ✅
+
+### Check 4 — count range
+
+PASS. `5 + Math.floor(fxrand() * 21)` → 5–25 inclusive. ✅
+
+### Check 5 — draw() correctness
+
+PASS. Zero fxrand() calls. g.noFill() set before loop. g.strokeWeight(c.weight) per circle before g.ellipse(). g.ellipse(cx, cy, radius*2, radius*2) — correct p5.js diameter-based call. ✅
+
+### Check 6 — Roll range and case 5
+
+PASS. `fxrand() * 5` → {1,2,3,4,5}. case 5 passes (activePalette, pgW, pgH, grid) matching constructor signature. Inserted before default fallback. ✅
+
+### Check 7 — No drift
+
+PASS. No other element classes, ColorField, grid, or surrounding code touched. ✅
+
+**Ready for Builder: YES. Signal Arch — Step 16 is clear.**
+
+---
+
 ## Step 15 Review — 2026-04-03
 
 **Reviewer**: Richard

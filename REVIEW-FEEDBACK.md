@@ -366,3 +366,63 @@ PASS. Full scan confirms zero `Math.random()` calls, zero `console.log` calls, n
 PASS. GrainElement, Grid, Cell, ColorField, measureCoverage, preload, setup, windowResized, keyPressed all untouched. No features beyond brief. ✅
 
 **Ready for Builder: YES. Signal Arch — Step 7 is clear.**
+
+---
+
+## Step 8 Review — 2026-04-03
+
+**Reviewer**: Richard
+**Step**: 8 — GridLineElement: cell-relative stroke weight
+**Status**: APPROVED — no fixes required
+
+### Check 1 — Assignment order
+
+PASS. `this.grid = grid` (line 263) precedes `const cellW = this.grid.cells[0].w` (line 265). No undefined access. ✅
+
+### Check 2 — cells[0] always exists
+
+PASS. Grid is instantiated with `cols = 4 + Math.floor(fxrand() * 50)` — minimum 4 cols — and `rows = Math.round(cols * pgH/pgW)` — minimum 1 row. `cells[0]` is always populated. ✅
+
+### Check 3 — Range correctness
+
+PASS. `cellW = pgW / cols`. At cols=53 (max): cellW ≈ 72px → `Math.floor(72/2) = 36` → lineWeight ∈ [1, 36]. At cols=4 (min): cellW = 960px → lineWeight ∈ [1, 481]. Range scales correctly with cell size as specified. ✅
+
+### Check 4 — fxrand() call count
+
+PASS. Still exactly 1 fxrand() call in constructor. Call order unchanged. ✅
+
+### Check 5 — No drift
+
+PASS. Only lines 265–266 changed. draw(), elements array, all other classes untouched. ✅
+
+**Ready for Builder: YES. Signal Arch — Step 8 is clear.**
+
+---
+
+## Step 9 Review — 2026-04-03
+
+**Reviewer**: Richard
+**Step**: 9 — Unique element instances per slot
+**Status**: APPROVED — no fixes required
+
+### Check 1 — Three independent instances
+
+PASS. Lines 416–418: each array slot is a distinct `new` expression. Slot 0 and slot 2 are both `GrainElement` but separate instances — each will consume 2 independent fxrand() calls in their respective constructors, yielding different `grainSize` and `density` values. ✅
+
+### Check 2 — Named variables removed
+
+PASS. No `const grain` or `const gridLines` declarations remain in draw(). ✅
+
+### Check 3 — Constructor call order
+
+PASS. Array literal evaluates left-to-right: slot 0 GrainElement (calls 7–8) → slot 1 GridLineElement (call 9) → slot 2 GrainElement (calls 10–11). Matches brief constraint. ✅
+
+### Check 4 — fxrand() comment accuracy
+
+PASS. Comments at lines 411–414 correctly document calls 7–8, 9, 10–11, and 12+. ✅
+
+### Check 5 — No drift
+
+PASS. while loop (line 421+), element class definitions, and all other code untouched. ✅
+
+**Ready for Builder: YES. Signal Arch — Step 9 is clear.**

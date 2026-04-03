@@ -505,3 +505,89 @@ Replace the existing `// fxrand() calls 7–8` comment block with:
 - fxrand() call order comment updated
 - Browser renders grain texture with grid line overlays in random areas
 - Write `REVIEW-REQUEST.md` when done
+
+---
+
+## Step 8 — GridLineElement: cell-relative stroke weight
+
+### Context
+- Step 7 complete and committed. Build on current `sketch.js`.
+- `GridLineElement` constructor currently sets `this.lineWeight = 2 + Math.floor(fxrand() * 7)` — a fixed 2–8px range.
+- `grid` is passed into the constructor and has `grid.cells[0].w` available (cell width is uniform across the grid).
+
+### What to change
+
+**One line change in `GridLineElement` constructor:**
+
+Replace:
+```js
+this.lineWeight = 2 + Math.floor(fxrand() * 7); // 2–8px
+```
+
+With:
+```js
+const cellW = this.grid.cells[0].w;
+this.lineWeight = 1 + Math.floor(fxrand() * Math.floor(cellW / 2)); // 1–(cellW/2)px
+```
+
+Flag: `this.grid` must be assigned before `lineWeight` is computed — move `this.grid = grid` above the lineWeight line if it isn't already. Check the constructor body order before editing.
+
+### Constraints
+- Constructor still consumes exactly 1 fxrand() call — no change to call count
+- Do not touch draw(), the elements array, any other class, or any other file
+- Update the JSDoc comment on lineWeight to reflect the new range: `// 1 to floor(cellW/2) px`
+
+### Definition of done
+- `GridLineElement` constructor computes `lineWeight` from cell width
+- Exactly 1 fxrand() call still in constructor
+- JSDoc comment updated
+- No other changes
+- Write `REVIEW-REQUEST.md` when done
+
+---
+
+## Step 9 — Unique element instances per slot
+
+### Context
+- Step 8 complete and committed. Build on current `sketch.js`.
+- Current `draw()` instantiates one `grain` and one `gridLines` variable, then puts `grain` in two slots: `[grain, gridLines, grain]`. Both grain slots share the same instance, so `grainSize` and `density` are identical across calls.
+- Fix: each array slot must be its own independent constructor call so constructor-time fxrand() properties differ per slot.
+
+### What to change
+
+**In `draw()`, replace the current element instantiation block.**
+
+Current:
+```js
+// fxrand() calls 7–8: GrainElement constructor (grainSize, density)
+const grain = new GrainElement(activePalette, pgW, pgH);
+// fxrand() call 9: GridLineElement constructor (lineWeight)
+const gridLines = new GridLineElement(grid, activePalette);
+// fxrand() calls 10+: while loop (element selection + per-element draw calls)
+const elements = [grain, gridLines, grain];
+```
+
+Replace with:
+```js
+// fxrand() calls 7–8:   GrainElement slot 0 constructor (grainSize, density)
+// fxrand() call  9:     GridLineElement slot 1 constructor (lineWeight)
+// fxrand() calls 10–11: GrainElement slot 2 constructor (grainSize, density)
+// fxrand() calls 12+:   while loop (element selection + per-element draw calls)
+const elements = [
+    new GrainElement(activePalette, pgW, pgH),
+    new GridLineElement(grid, activePalette),
+    new GrainElement(activePalette, pgW, pgH),
+];
+```
+
+### Constraints
+- Remove the `const grain` and `const gridLines` named variables — they are no longer needed
+- Do not change the while loop, element class definitions, or any other code
+- Constructor call order must be preserved: GrainElement slot 0 → GridLineElement slot 1 → GrainElement slot 2
+
+### Definition of done
+- `elements` array contains 3 independently constructed instances
+- Named `grain` and `gridLines` variables removed
+- fxrand() call order comment updated
+- No other changes
+- Write `REVIEW-REQUEST.md` when done

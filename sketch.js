@@ -262,7 +262,8 @@ class GridLineElement {
 	constructor(grid, activePalette) {
 		this.grid = grid;
 		this.palette = activePalette;
-		this.lineWeight = 2 + Math.floor(fxrand() * 7); // 2–8px
+		const cellW = this.grid.cells[0].w;
+		this.lineWeight = 1 + Math.floor(fxrand() * Math.floor(cellW / 2)); // 1 to floor(cellW/2) px
 	}
 
 	/**
@@ -407,12 +408,15 @@ function draw() {
 			activePalette.push(suggestColor(activePalette));
 		}
 
-		// fxrand() calls 7–8: GrainElement constructor (grainSize, density)
-		const grain = new GrainElement(activePalette, pgW, pgH);
-		// fxrand() call 9: GridLineElement constructor (lineWeight)
-		const gridLines = new GridLineElement(grid, activePalette);
-		// fxrand() calls 10+: while loop (element selection + per-element draw calls)
-		const elements = [grain, gridLines, grain];
+		// fxrand() calls 7–8:   GrainElement slot 0 constructor (grainSize, density)
+		// fxrand() call  9:     GridLineElement slot 1 constructor (lineWeight)
+		// fxrand() calls 10–11: GrainElement slot 2 constructor (grainSize, density)
+		// fxrand() calls 12+:   while loop (element selection + per-element draw calls)
+		const elements = [
+			new GrainElement(activePalette, pgW, pgH),
+			new GridLineElement(grid, activePalette),
+			new GrainElement(activePalette, pgW, pgH),
+		];
 
 		const MAX_ELEMENT_DRAWS = 50;
 		let drawCount = 0;

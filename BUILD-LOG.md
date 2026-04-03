@@ -15,6 +15,8 @@ Tracks completed steps, deploys, and known gaps.
 | 5 | Palette expansion via suggestColor | ✅ Complete | 2026-04-02 |
 | 6 | GrainElement: first textural element | ✅ Complete | 2026-04-03 |
 | 7 | GridLineElement: grid-based line texture | ✅ Complete | 2026-04-03 |
+| 8 | GridLineElement: cell-relative stroke weight | ✅ Complete | 2026-04-03 |
+| 9 | Unique element instances per slot | ✅ Complete | 2026-04-03 |
 
 ---
 
@@ -100,3 +102,4 @@ Applied four Must Fix items from Richard's review:
 |------|--------|------|
 | 1 | 9083c51 (initial commit, scaffold + grid) | 2026-04-02 |
 | 6 | c613201 | 2026-04-03 |
+| 7 | 392d768 | 2026-04-03 |

@@ -313,6 +313,77 @@ class GridLineElement {
 
 // ──────────────────────────────────────────────────────────────────────────────
 
+// ─── WaveElement ──────────────────────────────────────────────────────────────
+
+/**
+ * Textural element that draws a filled sinusoidal wave band across the full
+ * canvas width. Color, vertical position, amplitude, frequency, and thickness
+ * are all set in the constructor. draw() is deterministic — no fxrand() inside.
+ */
+class WaveElement {
+	/**
+	 * @param {string[]} activePalette - Array of hex color strings.
+	 * @param {number} pgW - Width of the target graphics buffer.
+	 * @param {number} pgH - Height of the target graphics buffer.
+	 */
+	constructor(activePalette, pgW, pgH) {
+		this.pgW = pgW;
+		this.pgH = pgH;
+		// fxrand() #1: color index
+		const hex = activePalette[Math.floor(fxrand() * activePalette.length)];
+		const sh = hex.replace("#", "");
+		this.r = parseInt(sh.substring(0, 2), 16);
+		this.g = parseInt(sh.substring(2, 4), 16);
+		this.b = parseInt(sh.substring(4, 6), 16);
+		// fxrand() #2: vertical center of the wave band
+		this.yCenter = fxrand() * pgH;
+		// fxrand() #3: amplitude — 2%–8% of canvas height
+		this.amplitude = pgH * (0.02 + fxrand() * 0.06);
+		// fxrand() #4: frequency — 1.0–4.0 full cycles across the canvas width
+		this.frequency = 1 + fxrand() * 3;
+		// fxrand() #5: band thickness — 2%–10% of canvas height
+		this.thickness = pgH * (0.02 + fxrand() * 0.08);
+	}
+
+	/**
+	 * Draws a filled sinusoidal wave band across the full canvas width.
+	 * Consumes zero fxrand() calls — all randomness is in the constructor.
+	 * @param {p5.Graphics} g - The graphics buffer to draw onto (elementsCanvas).
+	 */
+	draw(g) {
+		const step = 4; // px per vertex — balances smoothness and performance at 4K
+		const half = this.thickness / 2;
+
+		g.noStroke();
+		g.fill(this.r, this.g, this.b);
+		g.beginShape();
+
+		// Top edge: left to right
+		for (let x = 0; x <= this.pgW; x += step) {
+			const y =
+				this.yCenter -
+				half +
+				this.amplitude *
+					Math.sin((2 * Math.PI * this.frequency * x) / this.pgW);
+			g.vertex(x, y);
+		}
+
+		// Bottom edge: right to left
+		for (let x = this.pgW; x >= 0; x -= step) {
+			const y =
+				this.yCenter +
+				half +
+				this.amplitude *
+					Math.sin((2 * Math.PI * this.frequency * x) / this.pgW);
+			g.vertex(x, y);
+		}
+
+		g.endShape(CLOSE);
+	}
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+
 /**
  * Measures the fraction of non-transparent pixels in a p5 graphics buffer.
  * Sample every 8th pixel in both axes for performance.
@@ -415,7 +486,7 @@ function draw() {
 		while (measureCoverage(elementsCanvas) < colorField.threshold && drawCount < MAX_ELEMENT_DRAWS) {
 			// Roll selects element type. Range: 1–<number of element types>.
 			// As more elements are added: increase roll range and add a new case.
-			const roll = 1 + Math.floor(fxrand() * 2); // 1 or 2
+			const roll = 1 + Math.floor(fxrand() * 3); // 1, 2, or 3
 			let element;
 			switch (roll) {
 				case 1:
@@ -423,6 +494,9 @@ function draw() {
 					break;
 				case 2:
 					element = new GridLineElement(grid, activePalette);
+					break;
+				case 3:
+					element = new WaveElement(activePalette, pgW, pgH);
 					break;
 				default:
 					element = new GrainElement(activePalette, pgW, pgH);

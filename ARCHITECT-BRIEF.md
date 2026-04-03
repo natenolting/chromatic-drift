@@ -648,3 +648,107 @@ while (measureCoverage(elementsCanvas) < colorField.threshold && drawCount < MAX
 - fxrand() comment updated
 - Browser renders correctly
 - Write `REVIEW-REQUEST.md` when done
+
+---
+
+## Step 11 — WaveElement: sinusoidal wave band
+
+### Context
+- Step 10 committed. Build on current `sketch.js`.
+- Inspired by the sweeping sinusoidal wave bands in the reference paintings — thick filled ribbons flowing horizontally across the canvas.
+- Add WaveElement below GridLineElement, above measureCoverage.
+- Update the roll range from 2 to 3 and add case 3 in the while loop switch.
+
+### What to build
+
+**1. `WaveElement` class — add below `GridLineElement`, above `measureCoverage`**
+
+```js
+class WaveElement {
+    /**
+     * @param {string[]} activePalette - Array of hex color strings.
+     * @param {number} pgW - Width of the target graphics buffer.
+     * @param {number} pgH - Height of the target graphics buffer.
+     */
+    constructor(activePalette, pgW, pgH) {
+        this.palette = activePalette;
+        this.pgW = pgW;
+        this.pgH = pgH;
+        // fxrand() #1: color index
+        const hex = this.palette[Math.floor(fxrand() * this.palette.length)];
+        const sh = hex.replace('#', '');
+        this.r = parseInt(sh.substring(0, 2), 16);
+        this.g = parseInt(sh.substring(2, 4), 16);
+        this.b = parseInt(sh.substring(4, 6), 16);
+        // fxrand() #2: vertical center of the wave band (full canvas height range)
+        this.yCenter = fxrand() * pgH;
+        // fxrand() #3: amplitude — 2%–8% of canvas height
+        this.amplitude = pgH * (0.02 + fxrand() * 0.06);
+        // fxrand() #4: frequency — 1.0–4.0 full cycles across the canvas width
+        this.frequency = 1 + fxrand() * 3;
+        // fxrand() #5: band thickness — 2%–10% of canvas height
+        this.thickness = pgH * (0.02 + fxrand() * 0.08);
+    }
+
+    /**
+     * Draws a filled sinusoidal wave band across the full canvas width.
+     * No fxrand() calls inside draw().
+     * @param {p5.Graphics} g - The graphics buffer to draw onto.
+     */
+    draw(g) {
+        const step = 4; // px per vertex — balances smoothness and performance at 4K
+        const half = this.thickness / 2;
+
+        g.noStroke();
+        g.fill(this.r, this.g, this.b);
+        g.beginShape();
+
+        // Top edge: left to right
+        for (let x = 0; x <= this.pgW; x += step) {
+            const y = this.yCenter - half +
+                this.amplitude * Math.sin((2 * Math.PI * this.frequency * x) / this.pgW);
+            g.vertex(x, y);
+        }
+
+        // Bottom edge: right to left
+        for (let x = this.pgW; x >= 0; x -= step) {
+            const y = this.yCenter + half +
+                this.amplitude * Math.sin((2 * Math.PI * this.frequency * x) / this.pgW);
+            g.vertex(x, y);
+        }
+
+        g.endShape(CLOSE);
+    }
+}
+```
+
+**2. Update the while loop switch — add case 3 and increase roll range**
+
+In `draw()`, change:
+```js
+const roll = 1 + Math.floor(fxrand() * 2); // 1 or 2
+```
+to:
+```js
+const roll = 1 + Math.floor(fxrand() * 3); // 1, 2, or 3
+```
+
+Add case 3 to the switch (before `default`):
+```js
+case 3:
+    element = new WaveElement(activePalette, pgW, pgH);
+    break;
+```
+
+### Constraints
+- `fxrand()` only — no `Math.random()` in `WaveElement`
+- Constructor consumes exactly 5 fxrand() calls in the order listed
+- `draw()` must consume zero fxrand() calls — all randomness is in constructor
+- `CLOSE` is a p5.js global constant — no import needed
+- Do not touch GrainElement, GridLineElement, or any code outside the class and the switch block
+
+### Definition of done
+- `WaveElement` class added below `GridLineElement`, above `measureCoverage`
+- Roll range updated to 3, case 3 added to switch
+- Browser renders wave bands compositing over grain/grid texture
+- Write `REVIEW-REQUEST.md` when done

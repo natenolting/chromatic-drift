@@ -471,3 +471,41 @@ PASS. Lines 411–412 updated. No element class definitions, ColorField, grid, o
 `default` case added at lines 427–429: `element = new GrainElement(activePalette, pgW, pgH)`. Element is now guaranteed non-null before `element.draw()` regardless of future roll range changes. No other changes. ✅
 
 **Ready for Builder: YES. Signal Arch — Step 10 revised is clear.**
+
+---
+
+## Step 11 Review — 2026-04-03
+
+**Reviewer**: Richard
+**Step**: 11 — WaveElement: sinusoidal wave band
+**Status**: APPROVED — no fixes required
+
+### Check 1 — Constructor fxrand() count and ranges
+
+PASS. Exactly 5 fxrand() calls in order: color index, yCenter, amplitude, frequency, thickness. Ranges confirmed: yCenter ∈ [0, pgH], amplitude ∈ [2%, 8%] of pgH, frequency ∈ [1.0, 4.0], thickness ∈ [2%, 10%] of pgH. ✅
+
+### Check 2 — draw() fxrand() count
+
+PASS. Zero fxrand() calls in draw(). All randomness in constructor. ✅
+
+### Check 3 — Wave shape geometry
+
+PASS. Top edge traces left→right at `yCenter − half + amplitude·sin(2π·freq·x/pgW)`. Bottom edge traces right→left at `yCenter + half + amplitude·sin(...)`. `g.endShape(CLOSE)` connects last to first vertex, forming a correct closed ribbon polygon. ✅
+
+### Check 4 — Graphics state
+
+PASS. `g.noStroke()` and `g.fill(r, g, b)` set before `g.beginShape()`. `CLOSE` is a valid p5.js global constant in global mode. ✅
+
+### Check 5 — Placement
+
+PASS. Class inserted between GridLineElement closing separator (line 314) and measureCoverage JSDoc (line 387). Matches brief. ✅
+
+### Check 6 — Switch update
+
+PASS. Roll range updated to `fxrand() * 3` → {1,2,3}. case 3 instantiates `WaveElement`. `default` fallback retained. ✅
+
+### Check 7 — No drift
+
+PASS. GrainElement, GridLineElement, ColorField, grid instantiation, and all other code untouched. ✅
+
+**Ready for Builder: YES. Signal Arch — Step 11 is clear.**

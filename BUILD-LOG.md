@@ -18,6 +18,7 @@ Tracks completed steps, deploys, and known gaps.
 | 8 | GridLineElement: cell-relative stroke weight | ✅ Complete | 2026-04-03 |
 | 9 | Unique element instances per slot | ✅ Complete | 2026-04-03 |
 | 10 | Roll-based element selection in while loop | ✅ Complete | 2026-04-03 |
+| 11 | WaveElement: sinusoidal wave band | ✅ Complete | 2026-04-03 |
 
 ---
 
@@ -104,3 +105,5 @@ Applied four Must Fix items from Richard's review:
 | 1 | 9083c51 (initial commit, scaffold + grid) | 2026-04-02 |
 | 6 | c613201 | 2026-04-03 |
 | 7 | 392d768 | 2026-04-03 |
+| 8–9 | 401b0ac | 2026-04-03 |
+| 10 | f6bff84 | 2026-04-03 |

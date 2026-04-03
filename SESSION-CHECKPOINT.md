@@ -7,8 +7,8 @@ Last updated: 2026-04-03
 
 ## Active Step
 
-**Step 20 — Next element type or refinement (TBD)**
-Steps 1–19 complete and committed. Ready for next direction from Project Owner.
+**Step 21 — Next element type or refinement (TBD)**
+Steps 1–20 complete and committed. Ready for next direction from Project Owner.
 
 ---
 
@@ -25,7 +25,7 @@ Steps 1–19 complete and committed. Ready for next direction from Project Owner
   - `WaveElement`: filled sinusoidal ribbon with noise wobble on both edges (Steps 11, 13)
   - `TopoContourElement`: wobbly rings sized to grid area, per-ring stroke weight (Steps 12–15)
   - `RingScatterElement`: 5–25 organic circles per area, per-segment calligraphic stroke weight (Steps 16–19)
-  - Roll-based element selection: while loop up to 50 iterations, roll 1–4 (Step 10)
+  - Roll-based element selection: while loop up to 50 iterations, roll 1–5 (Step 10)
   - Palette bar at bottom of elementsCanvas for visual debugging
   - `grid` instantiated in `draw()` — cols 4–53 (fxrand), rows derived for square cells
 
@@ -37,4 +37,5 @@ Steps 1–19 complete and committed. Ready for next direction from Project Owner
 - Coverage measured via `measureCoverage(elementsCanvas)` — every 8th pixel, alpha > 0
 - Palette: index via `fxrand()` from `1000.json`, name from `palette-names.json`
 - Grid: cols 4–53 (fxrand), rows = `Math.round(cols * pgH / pgW)` for square cells
+- Stroke weight ceiling: `Math.floor(cellW / 2)` for GridLineElement, TopoContourElement, RingScatterElement (Step 20)
 - fxrand() order: isPortrait(1) → paletteIndex(2) → random color index(3) → ColorField.coverage(4) → cols(5) → expandCount(6) → GrainElement constructor(7–8) → GridLineElement constructor(9) → while loop(10+)

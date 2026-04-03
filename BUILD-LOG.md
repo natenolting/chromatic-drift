@@ -135,7 +135,7 @@ Applied four Must Fix items from Richard's review:
 ## Step 20 — Files Changed
 
 - `sketch.js` — TopoContourElement constructor: added `const cellW = grid.cells[0].w`; replaced fixed minStrokeWeight with `1` and maxStrokeWeight with `1 + Math.floor(fxrand() * Math.floor(cellW / 2))`
-- `sketch.js` — RingScatterElement constructor: added `const cellW = grid.cells[0].w` after minDim; per-circle maxWeight changed to `1 + fxrand() * Math.floor(cellW / 2)`
+- `sketch.js` — RingScatterElement constructor: added `const cellW = grid.cells[0].w` after minDim; per-circle maxWeight changed to `1 + Math.floor(fxrand() * Math.floor(cellW / 2))` (floored for consistency with TopoContourElement)
 
 ## Step 20 — Key Decisions
 
@@ -162,5 +162,6 @@ Applied four Must Fix items from Richard's review:
 | 14–15 | 6339780, e07cbfa | 2026-04-03 |
 | 16–18 | 29db6a4 | 2026-04-03 |
 | 19 | 6aaabb5 | 2026-04-03 |
+| 20 | 7310d66 | 2026-04-03 |
 | 14 | 6339780 | 2026-04-03 |
 | 15 | e07cbfa | 2026-04-03 |

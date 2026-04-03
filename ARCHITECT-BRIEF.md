@@ -1600,6 +1600,56 @@ Net fxrand change per circle: −1 (was 2 for weights, now 1). Total constructor
 
 ---
 
+## Step 23 — StippleFieldElement: scattered filled dot clusters in a grid area
+
+### Context
+- Step 22 committed. Build on current `sketch.js`.
+- New element class. Randomly scattered filled circles (dots) of varying radius across a selected grid area. Pure fill, no stroke — different visual register from all existing stroke-based elements.
+
+### Class: StippleFieldElement
+
+**Constructor params:** `(activePalette, pgW, pgH, grid)`
+
+**fxrand() sequence (constructor only, draw() = 0):**
+- #1: color index → parse hex to `{r, g, b}` (same pattern as all other elements)
+- #2–#5: grid area selection — same 4-call pattern as HatchBandElement/ZigzagMountainElement
+- #6: dotCount — `100 + Math.floor(fxrand() * 401)` → 100–500 dots
+- Per dot (3 fxrand each, #7+):
+  - x: `areaX + fxrand() * areaW`
+  - y: `areaY + fxrand() * areaH`
+  - r: `1 + Math.floor(fxrand() * Math.floor(grid.cells[0].w / 8))` — 1 to cellW/8 px radius
+
+**Store on `this`:** `r, g, b`, `dots[]` array of `{x, y, r}` objects
+
+**Total constructor fxrand: 6 + dotCount * 3. draw() fxrand: 0.**
+
+### draw(g) method
+
+- `g.noStroke()`
+- `g.fill(this.r, this.g, this.b)`
+- For each dot: `g.ellipse(dot.x, dot.y, dot.r * 2, dot.r * 2)`
+
+### Roll integration
+- Extend roll range from `fxrand() * 7` to `fxrand() * 8`
+- Add `case 8:` dispatching `new StippleFieldElement(activePalette, pgW, pgH, grid)`
+
+### Placement in sketch.js
+- Add `StippleFieldElement` class after `HatchBandElement` (before the separator + `measureCoverage`)
+- Update roll range line and add case 8 only — no other changes
+
+### Flags
+- `dot.r * 2` — p5 `ellipse()` takes diameter not radius; multiply by 2
+- `Math.floor(grid.cells[0].w / 8)` — if result is 0 (very dense grids), radius = 1 (minimum). This is safe.
+- dotCount * 3 fxrand calls is large (up to 1500); all in constructor, draw() = 0
+
+### Definition of done
+- `StippleFieldElement` class present after `HatchBandElement`
+- Constructor fxrand count commented: `6 + dotCount * 3`
+- Roll range updated to 8; case 8 dispatches StippleFieldElement
+- Write `REVIEW-REQUEST.md` when done
+
+---
+
 ## Step 22 — HatchBandElement: horizontal bands of dense parallel wavy lines
 
 ### Context

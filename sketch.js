@@ -754,6 +754,69 @@ class HatchBandElement {
 // ──────────────────────────────────────────────────────────────────────────────
 
 /**
+ * StippleFieldElement — scattered filled dots of varying radius across a selected grid area.
+ * Pure fill, no stroke — contrasts with the stroke-based texture elements.
+ * Consumes zero fxrand() in draw().
+ * Constructor fxrand() count: 6 + dotCount * 3
+ */
+class StippleFieldElement {
+	/**
+	 * @param {string[]} activePalette - Expanded palette of hex color strings.
+	 * @param {number} pgW - Width of the pg graphics buffer in pixels.
+	 * @param {number} pgH - Height of the pg graphics buffer in pixels.
+	 * @param {Grid} grid - The active grid instance.
+	 */
+	constructor(activePalette, pgW, pgH, grid) {
+		// fxrand() #1: color index
+		const hex = activePalette[Math.floor(fxrand() * activePalette.length)];
+		const sh = hex.replace('#', '');
+		this.r = parseInt(sh.substring(0, 2), 16);
+		this.g = parseInt(sh.substring(2, 4), 16);
+		this.b = parseInt(sh.substring(4, 6), 16);
+		// fxrand() #2–#5: grid area selection — same pattern as HatchBandElement
+		const startCol = Math.floor(fxrand() * grid.cols);
+		const startRow = Math.floor(fxrand() * grid.rows);
+		const cellsW = 1 + Math.floor(fxrand() * (grid.cols - startCol));
+		const cellsH = 1 + Math.floor(fxrand() * (grid.rows - startRow));
+		const endCol = startCol + cellsW - 1;
+		const endRow = startRow + cellsH - 1;
+		const topLeft = grid.cellAt(startCol, startRow);
+		const bottomRight = grid.cellAt(endCol, endRow);
+		const areaX = topLeft.x;
+		const areaY = topLeft.y;
+		const areaW = bottomRight.x + bottomRight.w - topLeft.x;
+		const areaH = bottomRight.y + bottomRight.h - topLeft.y;
+		// fxrand() #6: dot count — 100–500
+		const dotCount = 100 + Math.floor(fxrand() * 401);
+		// fxrand() #7+ (3 per dot): x, y, radius
+		const maxRadius = Math.floor(grid.cells[0].w / 8);
+		this.dots = [];
+		for (let i = 0; i < dotCount; i++) {
+			this.dots.push({
+				x: areaX + fxrand() * areaW,
+				y: areaY + fxrand() * areaH,
+				r: 1 + Math.floor(fxrand() * Math.max(1, maxRadius)), // 1 to cellW/8 px
+			});
+		}
+	}
+
+	/**
+	 * Draws scattered filled dots across the selected grid area.
+	 * Consumes zero fxrand() calls — all randomness is in the constructor.
+	 * @param {p5.Graphics} g - The graphics buffer to draw onto (elementsCanvas).
+	 */
+	draw(g) {
+		g.noStroke();
+		g.fill(this.r, this.g, this.b);
+		for (const dot of this.dots) {
+			g.ellipse(dot.x, dot.y, dot.r * 2, dot.r * 2);
+		}
+	}
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+
+/**
  * Measures the fraction of non-transparent pixels in a p5 graphics buffer.
  * Sample every 8th pixel in both axes for performance.
  * Must be called after elements have been drawn to the target canvas.
@@ -871,7 +934,7 @@ function draw() {
 		) {
 			// Roll selects element type. Range: 1–<number of element types>.
 			// As more elements are added: increase roll range and add a new case.
-			const roll = 1 + Math.floor(fxrand() * 7); // 1, 2, 3, 4, 5, 6, or 7
+			const roll = 1 + Math.floor(fxrand() * 8); // 1, 2, 3, 4, 5, 6, 7, or 8
 			let element;
 			switch (roll) {
 				case 1:
@@ -894,6 +957,9 @@ function draw() {
 					break;
 				case 7:
 					element = new HatchBandElement(activePalette, pgW, pgH, grid);
+					break;
+				case 8:
+					element = new StippleFieldElement(activePalette, pgW, pgH, grid);
 					break;
 				default:
 					element = new GrainElement(activePalette, pgW, pgH);

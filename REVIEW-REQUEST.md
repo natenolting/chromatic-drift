@@ -1,25 +1,25 @@
-# Review Request — Step 22
+# Review Request — Step 23
 Date: 2026-04-03
 Ready for Review: YES
 
 ## Step
-Step 22 — HatchBandElement: horizontal bands of dense parallel wavy lines
+Step 23 — StippleFieldElement: scattered filled dot clusters in a grid area
 
 ## Files Changed
 
-- `sketch.js` lines ~679–755 (new class): Added `HatchBandElement` class after `ZigzagMountainElement`; 10 fxrand in constructor (color, grid area x4, lineSpacing, noiseAmount, noiseOffset, maxWeight, strokeNoiseOffset); draw() renders lineCount horizontal lines each as a beginShape/vertex loop with centered noise wobble and per-line noise-driven stroke weight
-- `sketch.js` roll range line: Changed `fxrand() * 6` to `fxrand() * 7`
-- `sketch.js` switch statement: Added `case 7:` dispatching `new HatchBandElement(activePalette, pgW, pgH, grid)`
+- `sketch.js` lines ~755–820 (new class): Added `StippleFieldElement` class after `HatchBandElement`; 6 + dotCount*3 fxrand in constructor (color, grid area x4, dotCount, then x/y/r per dot); draw() renders all dots as filled ellipses with no stroke
+- `sketch.js` roll range line: Changed `fxrand() * 7` to `fxrand() * 8`
+- `sketch.js` switch statement: Added `case 8:` dispatching `new StippleFieldElement(activePalette, pgW, pgH, grid)`
 
 ## Changes
 
-1. **HatchBandElement class** — new element; dense parallel wavy horizontal line hatching in a selected grid area; pure stroke (noFill), no filled shapes — different visual register from all existing elements
-2. **Roll range** — extended from 6 to 7
-3. **Switch case 7** — dispatches HatchBandElement with same 4-param signature
+1. **StippleFieldElement class** — new element; 100–500 filled dots of 1 to cellW/8 radius scattered across a grid area; noStroke/fill only — different register from all stroke-based elements
+2. **Roll range** — extended from 7 to 8
+3. **Switch case 8** — dispatches StippleFieldElement with same 4-param signature
 
 ## fxrand() count
 
-- Constructor: 10
+- Constructor: 6 + dotCount * 3 (dotCount = 100–500, so 306–1506 total)
 - draw(): 0
 
 ## Open Questions

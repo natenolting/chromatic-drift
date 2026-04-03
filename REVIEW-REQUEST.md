@@ -1,30 +1,28 @@
-# Review Request — Step 13
+# Review Request — Step 14
 Date: 2026-04-03
 Ready for Review: YES
 
 ## Step
-Step 13 — Perlin noise perturbation for WaveElement, TopoContourElement, GridLineElement
+Step 14 — TopoContourElement: grid area containment + per-ring stroke weight variation
 
 ## Files Changed
 
-- `sketch.js` — WaveElement constructor (~line 344): added noiseOffset and noiseAmount (fxrand #6, #7)
-- `sketch.js` — WaveElement draw() (~line 362): top and bottom edge vertex loops gain per-vertex wobble
-- `sketch.js` — TopoContourElement constructor (~line 420): added noiseOffset and noiseAmount (fxrand #8, #9)
-- `sketch.js` — TopoContourElement draw() (~line 434): replaced g.ellipse() with 64-step beginShape/vertex loop with radial wobble
-- `sketch.js` — GridLineElement constructor (~line 265): added noiseOffset, noiseAmount (fxrand #2, #3), lineStep
-- `sketch.js` — GridLineElement draw() (~line 296): replaced g.line() calls with beginShape/vertex loops using perpendicular wobble
+- `sketch.js` — TopoContourElement constructor (~line 418): added `grid` as 4th parameter; grid area selection block (fxrand #2–#5); cx/cy remapped to area-relative coords (fxrand #6–#7); existing fxrand calls renumbered #8–#13; minStrokeWeight (fxrand #14) and maxStrokeWeight (fxrand #15) added at end
+- `sketch.js` — TopoContourElement draw() (~line 470): removed fixed strokeWeight(2); added drawingContext save/clip/restore around ring loop; per-ring strokeWeight interpolated max→min inner→outer
+- `sketch.js` — switch case 4 (~line 610): updated to pass `grid` as 4th argument
 
 ## Changes
 
-1. **WaveElement noise** — noiseOffset seeds a unique position in noise space; noiseAmount scales wobble to 1%–3% of pgH; same noise value applied to both edges at the same x so band thickness is preserved
-2. **TopoContourElement noise** — g.ellipse() replaced with 64-vertex custom path; 2D noise with per-ring z-offset ensures rings wobble independently; noiseAmount is 5%–20% of baseRadius
-3. **GridLineElement noise** — g.line() replaced with vertex loops stepped at lineStep px; horizontal lines wobble in Y, vertical lines wobble in X; lineStep derived from cellW for density-appropriate performance
+1. **Grid area selection** — four fxrand() calls pick startCol, startRow, cellsW, cellsH; pixel bounds stored as areaX, areaY, areaW, areaH; matches GridLineElement pattern exactly
+2. **cx/cy area-relative** — center is guaranteed within the selected area (areaX + fxrand()*areaW, areaY + fxrand()*areaH)
+3. **drawingContext clip** — rings that extend beyond the area bounds are hard-clipped using the HTML5 Canvas 2D API via g.drawingContext; save()/restore() prevents clip from leaking to subsequent elements
+4. **Per-ring stroke weight** — interpolates from maxStrokeWeight (ring 1, innermost) to minStrokeWeight (ring ringCount, outermost); t computed with Math.max(1, ringCount-1) guard for single-ring edge case
+5. **Switch case 4** — now passes `grid` to match new constructor signature; `grid` is in scope at the switch site
 
-## fxrand() additions per class
+## fxrand() count
 
-- WaveElement: +2 (noiseOffset, noiseAmount) → 7 total in constructor
-- TopoContourElement: +2 (noiseOffset, noiseAmount) → 9 total in constructor
-- GridLineElement: +2 (noiseOffset, noiseAmount) → 3 total in constructor
+- Constructor: 15 total (was 9)
+- draw(): 0 (unchanged)
 
 ## Open Questions
 

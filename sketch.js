@@ -420,8 +420,9 @@ class TopoContourElement {
 	 * @param {string[]} activePalette - Array of hex color strings.
 	 * @param {number} pgW - Width of the target graphics buffer.
 	 * @param {number} pgH - Height of the target graphics buffer.
+	 * @param {Grid} grid - The instantiated grid (module-level var).
 	 */
-	constructor(activePalette, pgW, pgH) {
+	constructor(activePalette, pgW, pgH, grid) {
 		this.pgW = pgW;
 		this.pgH = pgH;
 		// fxrand() #1: color index
@@ -430,39 +431,63 @@ class TopoContourElement {
 		this.r = parseInt(sh.substring(0, 2), 16);
 		this.g = parseInt(sh.substring(2, 4), 16);
 		this.b = parseInt(sh.substring(4, 6), 16);
-		// fxrand() #2: center X
-		this.cx = fxrand() * pgW;
-		// fxrand() #3: center Y
-		this.cy = fxrand() * pgH;
-		// fxrand() #4: base radius — 5%–25% of the shorter canvas dimension
+		// fxrand() #2–#5: grid area selection — same pattern as GridLineElement
+		const startCol = Math.floor(fxrand() * grid.cols);
+		const startRow = Math.floor(fxrand() * grid.rows);
+		const cellsW = 1 + Math.floor(fxrand() * (grid.cols - startCol));
+		const cellsH = 1 + Math.floor(fxrand() * (grid.rows - startRow));
+		const endCol = startCol + cellsW - 1;
+		const endRow = startRow + cellsH - 1;
+		const topLeft = grid.cellAt(startCol, startRow);
+		const bottomRight = grid.cellAt(endCol, endRow);
+		this.areaX = topLeft.x;
+		this.areaY = topLeft.y;
+		this.areaW = bottomRight.x + bottomRight.w - topLeft.x;
+		this.areaH = bottomRight.y + bottomRight.h - topLeft.y;
+		// fxrand() #6: center X — random within area
+		this.cx = this.areaX + fxrand() * this.areaW;
+		// fxrand() #7: center Y — random within area
+		this.cy = this.areaY + fxrand() * this.areaH;
+		// fxrand() #8: base radius — 5%–25% of the shorter canvas dimension
 		const minDim = Math.min(pgW, pgH);
 		this.baseRadius = minDim * (0.05 + fxrand() * 0.2);
-		// fxrand() #5: ring count — 4–16 rings
+		// fxrand() #9: ring count — 4–16 rings
 		this.ringCount = 4 + Math.floor(fxrand() * 13);
-		// fxrand() #6: ring spacing — 0.3–0.8 of baseRadius / ringCount
+		// fxrand() #10: ring spacing — 0.3–0.8 of baseRadius / ringCount
 		this.ringSpacing =
 			(this.baseRadius / this.ringCount) * (0.3 + fxrand() * 0.5);
-		// fxrand() #7: aspect ratio — 0.4–1.0 (squish vertically for mound feel)
+		// fxrand() #11: aspect ratio — 0.4–1.0 (squish vertically for mound feel)
 		this.aspectY = 0.4 + fxrand() * 0.6;
-		// fxrand() #8: noise offset — unique position in noise space per element
+		// fxrand() #12: noise offset — unique position in noise space per element
 		this.noiseOffset = fxrand() * 999;
-		// fxrand() #9: noise amount — 5%–20% of baseRadius
+		// fxrand() #13: noise amount — 5%–20% of baseRadius
 		this.noiseAmount = this.baseRadius * (0.05 + fxrand() * 0.15);
+		// fxrand() #14: min stroke weight — 1–3 (outermost rings)
+		this.minStrokeWeight = 1 + Math.floor(fxrand() * 3);
+		// fxrand() #15: max stroke weight — minStrokeWeight+1 to minStrokeWeight+5 (innermost rings)
+		this.maxStrokeWeight = this.minStrokeWeight + 1 + Math.floor(fxrand() * 5);
 	}
 
 	/**
-	 * Draws concentric wobbly rings radiating from the center point.
-	 * Each ring is a 64-vertex custom path with Perlin noise radial perturbation.
+	 * Draws concentric wobbly rings clipped to the selected grid area.
+	 * Each ring is a 64-vertex custom path with Perlin noise radial perturbation
+	 * and an independently set stroke weight tapering from thick (inner) to thin (outer).
 	 * Consumes zero fxrand() calls — all randomness is in the constructor.
 	 * @param {p5.Graphics} g - The graphics buffer to draw onto (elementsCanvas).
 	 */
 	draw(g) {
 		g.noFill();
 		g.stroke(this.r, this.g, this.b);
-		g.strokeWeight(2);
+
+		g.drawingContext.save();
+		g.drawingContext.beginPath();
+		g.drawingContext.rect(this.areaX, this.areaY, this.areaW, this.areaH);
+		g.drawingContext.clip();
 
 		const steps = 64;
 		for (let i = 1; i <= this.ringCount; i++) {
+			const t = (i - 1) / Math.max(1, this.ringCount - 1); // 0 = innermost, 1 = outermost
+			g.strokeWeight(this.maxStrokeWeight * (1 - t) + this.minStrokeWeight * t);
 			const rx = this.ringSpacing * i;
 			const ry = rx * this.aspectY;
 			g.beginShape();
@@ -475,6 +500,8 @@ class TopoContourElement {
 			}
 			g.endShape(CLOSE);
 		}
+
+		g.drawingContext.restore();
 	}
 }
 
@@ -595,7 +622,7 @@ function draw() {
 					element = new WaveElement(activePalette, pgW, pgH);
 					break;
 				case 4:
-					element = new TopoContourElement(activePalette, pgW, pgH);
+					element = new TopoContourElement(activePalette, pgW, pgH, grid);
 					break;
 				default:
 					element = new GrainElement(activePalette, pgW, pgH);

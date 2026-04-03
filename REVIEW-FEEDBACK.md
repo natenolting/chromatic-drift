@@ -512,6 +512,52 @@ PASS. GrainElement, GridLineElement, ColorField, grid instantiation, and all oth
 
 ---
 
+## Step 14 Review — 2026-04-03
+
+**Reviewer**: Richard
+**Step**: 14 — TopoContourElement: grid area containment + per-ring stroke weight variation
+**Status**: APPROVED — no fixes required
+
+### Check 1 — Constructor fxrand() count: 15
+
+PASS. Counted in order: color(1), startCol(2), startRow(3), cellsW(4), cellsH(5), cx(6), cy(7), baseRadius(8), ringCount(9), ringSpacing(10), aspectY(11), noiseOffset(12), noiseAmount(13), minStrokeWeight(14), maxStrokeWeight(15). ✅
+
+### Check 2 — Grid area bounds correctness
+
+PASS. startCol ∈ [0, cols−1], startRow ∈ [0, rows−1]. cellsW = 1 + Math.floor(fxrand() * (cols−startCol)) — minimum 1, maximum cols−startCol, so endCol ≤ cols−1. Same for rows. cellAt(endCol, endRow) always valid. ✅
+
+### Check 3 — cellsW/cellsH naming (no shadow of this.areaW/this.areaH)
+
+PASS. Local cell-count vars are `cellsW`/`cellsH`; pixel-dimension properties are `this.areaW`/`this.areaH`. No collision. ✅
+
+### Check 4 — cx/cy guaranteed within area
+
+PASS. `this.cx = this.areaX + fxrand() * this.areaW` — since areaW > 0 (minimum 1 cell wide), cx ∈ [areaX, areaX+areaW). Same for cy. ✅
+
+### Check 5 — drawingContext clip correctness
+
+PASS. `g.drawingContext.save()` → `beginPath()` → `rect(areaX, areaY, areaW, areaH)` → `clip()` — standard HTML5 Canvas 2D clipping on a p5.Graphics buffer. `restore()` after the ring loop reinstates the previous clip state. No p5 internal state conflict. ✅
+
+### Check 6 — Per-ring strokeWeight
+
+PASS. `t = (i−1) / Math.max(1, ringCount−1)` — Math.max(1,...) guards the ringCount=1 case (t=0, uses maxStrokeWeight only). Weight interpolates max→min as i increases. `g.strokeWeight()` called before each `g.beginShape()` — p5 applies the current weight at endShape(), so each ring gets the correct weight. ✅
+
+### Check 7 — draw() fxrand() count
+
+PASS. Zero fxrand() calls in draw(). ✅
+
+### Check 8 — Switch case 4
+
+PASS. `new TopoContourElement(activePalette, pgW, pgH, grid)` — `grid` is in scope at the switch site (instantiated earlier in draw()). ✅
+
+### Check 9 — No drift
+
+PASS. WaveElement, GridLineElement, GrainElement, ColorField, grid instantiation, and all other code untouched. ✅
+
+**Ready for Builder: YES. Signal Arch — Step 14 is clear.**
+
+---
+
 ## Step 13 Review — 2026-04-03
 
 **Reviewer**: Richard

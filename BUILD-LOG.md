@@ -21,6 +21,7 @@ Tracks completed steps, deploys, and known gaps.
 | 11 | WaveElement: sinusoidal wave band | ✅ Complete | 2026-04-03 |
 | 12 | TopoContourElement: concentric oval contour lines | ✅ Complete | 2026-04-03 |
 | 13 | Perlin noise perturbation for WaveElement, TopoContourElement, GridLineElement | ✅ Complete | 2026-04-03 |
+| 14 | TopoContourElement: grid area containment + per-ring stroke weight variation | ✅ Complete | 2026-04-03 |
 
 ---
 
@@ -110,6 +111,19 @@ Applied four Must Fix items from Richard's review:
 - TopoContourElement uses 2D noise(cos(angle)*2 + noiseOffset, sin(angle)*2 + i*0.3) — ring index offset ensures adjacent rings wobble independently
 - GridLineElement lineStep = Math.max(4, Math.floor(cellW / 8)) — caps vertex density for performance at large cell sizes; floor of 4 ensures visible smoothness at small cells
 - All three draw() methods consume zero fxrand() calls — noise() is deterministic from p5's seeded noise state, not PRNG
+
+## Step 14 — Files Changed
+
+- `sketch.js` — TopoContourElement constructor: added `grid` param; grid area selection (fxrand #2–#5); cx/cy remapped to area-relative (fxrand #6–#7); fxrand #8–#13 renumbered; added minStrokeWeight (fxrand #14) and maxStrokeWeight (fxrand #15)
+- `sketch.js` — TopoContourElement draw(): removed fixed strokeWeight(2); added drawingContext clip to area; per-ring strokeWeight interpolated from max (inner) to min (outer)
+- `sketch.js` — switch case 4: passes `grid` as 4th argument to TopoContourElement
+
+## Step 14 — Key Decisions
+
+- Local cell-count vars named `cellsW`/`cellsH` to avoid shadowing `this.areaW`/`this.areaH` (pixel dimensions)
+- Stroke weight lerp: `t = (i-1) / Math.max(1, ringCount-1)` — handles ringCount=1 edge case; thickest ring innermost, thinnest outermost
+- drawingContext.save()/clip()/restore() wraps the full ring loop — rings that extend beyond the area are hard-clipped
+- Total constructor fxrand() count: 15; draw() fxrand() count: 0
 
 ---
 

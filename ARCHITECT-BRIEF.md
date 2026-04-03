@@ -846,3 +846,192 @@ case 4:
 - Roll range updated to 4, case 4 added to switch
 - Browser renders concentric oval rings compositing over existing textures
 - Write `REVIEW-REQUEST.md` when done
+
+---
+
+## Step 13 — Organic/painterly noise perturbation for WaveElement, TopoContourElement, GridLineElement
+
+### Context
+- Step 12 committed. Build on current `sketch.js`.
+- All three element classes need Perlin noise perturbation added to give their geometry organic, painterly feel.
+- p5.js globals `noise()`, `cos()`, `sin()`, `TWO_PI`, `CLOSE` are available in global mode — no imports needed.
+- Read each class before editing it. Do not guess at current line numbers.
+
+### What to change
+
+---
+
+#### A. WaveElement
+
+**Constructor — add 2 fxrand() calls after existing 5, at the end:**
+```js
+// fxrand() #6: noise field offset — makes each instance unique
+this.noiseOffset = fxrand() * 999;
+// fxrand() #7: wobble amount — 1%–3% of canvas height
+this.noiseAmount = pgH * (0.01 + fxrand() * 0.02);
+```
+
+**draw() — modify both vertex loops to add noise wobble to y:**
+
+In the top edge loop, replace:
+```js
+const y =
+    this.yCenter -
+    half +
+    this.amplitude *
+        Math.sin((2 * Math.PI * this.frequency * x) / this.pgW);
+g.vertex(x, y);
+```
+With:
+```js
+const wobble = this.noiseAmount * (noise(x * 0.001 + this.noiseOffset) - 0.5) * 2;
+const y =
+    this.yCenter -
+    half +
+    this.amplitude *
+        Math.sin((2 * Math.PI * this.frequency * x) / this.pgW) +
+    wobble;
+g.vertex(x, y);
+```
+
+In the bottom edge loop, replace:
+```js
+const y =
+    this.yCenter +
+    half +
+    this.amplitude *
+        Math.sin((2 * Math.PI * this.frequency * x) / this.pgW);
+g.vertex(x, y);
+```
+With:
+```js
+const wobble = this.noiseAmount * (noise(x * 0.001 + this.noiseOffset) - 0.5) * 2;
+const y =
+    this.yCenter +
+    half +
+    this.amplitude *
+        Math.sin((2 * Math.PI * this.frequency * x) / this.pgW) +
+    wobble;
+g.vertex(x, y);
+```
+
+Flag: Both edges use the same `noise(x * 0.001 + this.noiseOffset)` call with the same x — this shifts the whole band together, preserving band thickness while creating organic center wobble.
+
+---
+
+#### B. TopoContourElement
+
+**Constructor — add 2 fxrand() calls after existing 7, at the end:**
+```js
+// fxrand() #8: noise field offset
+this.noiseOffset = fxrand() * 999;
+// fxrand() #9: wobble amount — 5%–20% of baseRadius
+this.noiseAmount = this.baseRadius * (0.05 + fxrand() * 0.15);
+```
+
+**draw() — replace `g.ellipse()` call with a custom vertex path per ring:**
+
+Replace the entire for loop body with:
+```js
+draw(g) {
+    g.noFill();
+    g.stroke(this.r, this.g, this.b);
+    g.strokeWeight(2);
+
+    const steps = 64;
+    for (let i = 1; i <= this.ringCount; i++) {
+        const rx = this.ringSpacing * i;
+        const ry = rx * this.aspectY;
+        g.beginShape();
+        for (let s = 0; s <= steps; s++) {
+            const angle = (TWO_PI * s) / steps;
+            const radialWobble =
+                this.noiseAmount *
+                (noise(
+                    cos(angle) * 0.5 + this.noiseOffset,
+                    sin(angle) * 0.5 + i * 0.15
+                ) -
+                    0.5) *
+                2;
+            g.vertex(
+                this.cx + (rx + radialWobble) * cos(angle),
+                this.cy + (ry + radialWobble * this.aspectY) * sin(angle)
+            );
+        }
+        g.endShape(CLOSE);
+    }
+}
+```
+
+Flag: The noise inputs `cos(angle) * 0.5 + noiseOffset` and `sin(angle) * 0.5 + i * 0.15` vary per angle and per ring index — each ring gets its own unique wobble shape.
+
+---
+
+#### C. GridLineElement
+
+**Constructor — add 3 properties after existing lineWeight line:**
+```js
+// fxrand() #2: noise field offset
+this.noiseOffset = fxrand() * 999;
+// fxrand() #3: wobble amount — 5%–20% of cell width
+this.noiseAmount = cellW * (0.05 + fxrand() * 0.15);
+// Step size for vertex sampling along lines — coarser for large cells
+this.lineStep = Math.max(4, Math.floor(cellW / 8));
+```
+
+Flag: `noiseOffset` and `noiseAmount` consume fxrand() calls #2 and #3 in the constructor (after `lineWeight` which is call #1). `lineStep` is derived — no fxrand() call.
+
+**draw() — replace `g.line()` calls with vertex path loops:**
+
+Replace:
+```js
+g.line(leftCell.x, y, rightCell.x + rightCell.w, y);
+```
+With:
+```js
+g.beginShape();
+for (let lx = leftCell.x; lx <= rightCell.x + rightCell.w; lx += this.lineStep) {
+    const wobble = this.noiseAmount * (noise(lx * 0.001 + this.noiseOffset, row * 0.1) - 0.5) * 2;
+    g.vertex(lx, y + wobble);
+}
+g.endShape();
+```
+
+Replace:
+```js
+g.line(x, topCell.y, x, bottomCell.y + bottomCell.h);
+```
+With:
+```js
+g.beginShape();
+for (let ly = topCell.y; ly <= bottomCell.y + bottomCell.h; ly += this.lineStep) {
+    const wobble = this.noiseAmount * (noise(col * 0.1, ly * 0.001 + this.noiseOffset) - 0.5) * 2;
+    g.vertex(x + wobble, ly);
+}
+g.endShape();
+```
+
+---
+
+### fxrand() call summary (additions only)
+
+| Class | New calls | Purpose |
+|-------|-----------|---------|
+| WaveElement | +2 (calls #6–7) | noiseOffset, noiseAmount |
+| TopoContourElement | +2 (calls #8–9) | noiseOffset, noiseAmount |
+| GridLineElement | +2 (calls #2–3, after lineWeight) | noiseOffset, noiseAmount |
+
+### Constraints
+- `noise()`, `cos()`, `sin()`, `TWO_PI`, `CLOSE` are p5.js globals — do not import or redefine
+- All new fxrand() calls go at the END of their respective constructor (after existing calls)
+- `lineStep` in GridLineElement is derived — zero fxrand() calls
+- draw() methods must consume zero fxrand() calls
+- Do not touch the element switch, GrainElement, ColorField, grid, or any other code
+
+### Definition of done
+- All three classes have noise perturbation added
+- Vertex paths replace `g.line()` in GridLineElement
+- Vertex paths replace `g.ellipse()` in TopoContourElement
+- Noise wobble added to both edges in WaveElement
+- Browser renders organic, irregular forms instead of perfect geometry
+- Write `REVIEW-REQUEST.md` when done

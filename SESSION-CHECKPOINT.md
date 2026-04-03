@@ -1,14 +1,14 @@
 # SESSION-CHECKPOINT.md
 
 Current state of the project for session continuity.
-Last updated: 2026-04-02
+Last updated: 2026-04-03
 
 ---
 
 ## Active Step
 
-**Step 5 — First textural element (TBD)**
-Ready to design and brief.
+**Step 14 — Next element type (TBD)**
+Steps 1–13 complete and committed. Ready for next direction from Project Owner.
 
 ---
 
@@ -16,12 +16,17 @@ Ready to design and brief.
 
 - Scaffold: `index.html`, `sketch.js`, `style.css`, `fxhash.min.js` in place
 - Grid system: `Cell` and `Grid` classes in `sketch.js`
-- Steps 2–4 complete and committed (commit 4f9e15e)
+- Steps 2–7 complete
   - `preload()` loads `1000.json` and `palette-names.json`
   - `ColorField` paints flat palette color to `pg`
   - `elementsCanvas` transparent, receives textural elements
-  - Element loop scaffold: 3 null placeholders, per-slot coverage check, composites onto `pg`
-  - `grid` instantiated in `draw()` — cols 4–16 (fxrand), rows derived for square cells
+  - `GrainElement`: scatters 30–80 colored rects per draw() call (Step 6, commit c613201)
+  - `GridLineElement`: h/v lines with noise wobble through cell centers (Steps 7–8, 13)
+  - `WaveElement`: filled sinusoidal ribbon with noise wobble on both edges (Steps 11, 13)
+  - `TopoContourElement`: concentric wobbly rings via 64-vertex paths (Steps 12, 13)
+  - Roll-based element selection: while loop up to 50 iterations, roll 1–4 (Step 10)
+  - Palette bar at bottom of elementsCanvas for visual debugging
+  - `grid` instantiated in `draw()` — cols 4–53 (fxrand), rows derived for square cells
 
 ## Key Decisions Locked
 
@@ -30,5 +35,5 @@ Ready to design and brief.
 - ColorField = flat palette color on `pg`; coverage threshold gates element loop
 - Coverage measured via `measureCoverage(elementsCanvas)` — every 8th pixel, alpha > 0
 - Palette: index via `fxrand()` from `1000.json`, name from `palette-names.json`
-- Grid: cols 4–16 (fxrand), rows = `Math.round(cols * pgH / pgW)` for square cells
-- fxrand() order: isPortrait → paletteIndex → ColorField.coverage → grid cols
+- Grid: cols 4–53 (fxrand), rows = `Math.round(cols * pgH / pgW)` for square cells
+- fxrand() order: isPortrait(1) → paletteIndex(2) → random color index(3) → ColorField.coverage(4) → cols(5) → expandCount(6) → GrainElement constructor(7–8) → GridLineElement constructor(9) → while loop(10+)

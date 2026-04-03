@@ -1856,3 +1856,67 @@ Net fxrand change per circle: −1 (was 2 for weights, now 1). Total constructor
 - Constructor fxrand count: `6 + dripCount * 4`; draw() fxrand: 0; both commented
 - Roll range updated to 10; case 10 dispatches DripElement
 - Write `REVIEW-REQUEST.md` when done
+
+---
+
+## Step 26 — ConcentricArcElement: concentric half-ring arcs radiating upward from area bottom
+
+### Context
+- Step 25 committed. Build on current `sketch.js`.
+- New element class. Concentric half-circle arcs drawn with stroke (no fill), radiating upward from a center point at the bottom of a selected grid area. Per-arc stroke weight variation (thick inner → thin outer). Perlin noise radial wobble per vertex. Closely modeled on TopoContourElement but arc is half-circle (PI radians) and center is anchored at bottom of area.
+
+### Class: ConcentricArcElement
+
+**Constructor params:** `(activePalette, pgW, pgH, grid)`
+
+**fxrand() sequence (constructor only, draw() = 0):**
+- #1: color index → parse hex to `{r, g, b}`
+- #2–#5: grid area selection — standard 4-call pattern → compute `areaX, areaY, areaW, areaH`
+- #6: cx — `areaX + fxrand() * areaW` — horizontal center within area
+- #7: ringCount — `5 + Math.floor(fxrand() * 16)` → 5–20 rings
+- #8: innerRadius — `Math.min(areaW, areaH) * (0.03 + fxrand() * 0.1)` → 3%–13% of min dim
+- #9: ringSpacing — `Math.min(areaW, areaH) * (0.03 + fxrand() * 0.1)` → spacing between rings
+- #10: noiseOffset — `fxrand() * 999`
+- #11: noiseAmount — `Math.min(areaW, areaH) * (0.005 + fxrand() * 0.02)` → 0.5%–2.5% radial wobble
+- #12: maxWeight — `1 + Math.floor(fxrand() * Math.floor(grid.cells[0].w / 2))` — cell-relative ceiling
+
+**Store on `this`:** `r, g, b`, `cx`, `cy` (= `areaY + areaH` — derived, not fxrand), `ringCount`, `innerRadius`, `ringSpacing`, `noiseOffset`, `noiseAmount`, `maxWeight`
+
+**Total constructor fxrand: 12. draw() fxrand: 0.**
+
+### draw(g) method
+
+- `g.noFill()`
+- `g.stroke(this.r, this.g, this.b)`
+- 64 vertices per arc
+- For each ring `i` in 0..ringCount-1:
+  - `radius = this.innerRadius + i * this.ringSpacing`
+  - Stroke weight lerp — thick inner, thin outer: `t = i / Math.max(1, this.ringCount - 1)`; `g.strokeWeight(this.maxWeight * (1 - t) + 1 * t)`
+  - `g.beginShape()`
+  - For each vertex `v` in 0..64:
+    - `angle = PI + (v / 64) * PI` — from PI (left) through 3PI/2 (up) to TWO_PI (right)
+    - `wobble = (noise(v * 0.1 + this.noiseOffset + i * 0.3) - 0.5) * 2 * this.noiseAmount`
+    - `r = radius + wobble`
+    - `g.vertex(this.cx + r * Math.cos(angle), this.cy + r * Math.sin(angle))`
+  - `g.endShape()` — no CLOSE (open arc, not a filled shape)
+
+### Roll integration
+- Extend roll range from `fxrand() * 10` to `fxrand() * 11`
+- Add `case 11:` dispatching `new ConcentricArcElement(activePalette, pgW, pgH, grid)`
+
+### Placement in sketch.js
+- Add `ConcentricArcElement` class after `DripElement` (before the separator + `measureCoverage`)
+- Update roll range line and add case 11 only
+
+### Flags
+- `cy = areaY + areaH` — bottom of the area — NOT an fxrand call; derived from grid area
+- Arc angles PI → TWO_PI in p5.js (y-down) produce an upward-opening semicircle: PI=left, 3PI/2=upward, TWO_PI=right ✅
+- `(noise(...) - 0.5) * 2` centers wobble around 0 — same pattern as HatchBandElement and SpiralCoilElement
+- No `endShape(CLOSE)` — arcs are open paths (stroked lines, not filled shapes)
+- `TWO_PI`, `PI` are p5.js globals available in draw()
+
+### Definition of done
+- `ConcentricArcElement` class present after `DripElement`
+- Constructor fxrand count: 12; draw() fxrand: 0; both commented
+- Roll range updated to 11; case 11 dispatches ConcentricArcElement
+- Write `REVIEW-REQUEST.md` when done

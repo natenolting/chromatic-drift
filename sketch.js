@@ -977,6 +977,86 @@ class DripElement {
 // ──────────────────────────────────────────────────────────────────────────────
 
 /**
+ * ConcentricArcElement — concentric half-circle arcs radiating upward from the bottom
+ * of a selected grid area. Stroke weight tapers from thick (inner) to thin (outer).
+ * Perlin noise radial wobble per vertex. No fill.
+ * Consumes zero fxrand() in draw().
+ * Constructor fxrand() count: 12
+ */
+class ConcentricArcElement {
+	/**
+	 * @param {string[]} activePalette - Expanded palette of hex color strings.
+	 * @param {number} pgW - Width of the pg graphics buffer in pixels.
+	 * @param {number} pgH - Height of the pg graphics buffer in pixels.
+	 * @param {Grid} grid - The active grid instance.
+	 */
+	constructor(activePalette, pgW, pgH, grid) {
+		// fxrand() #1: color index
+		const hex = activePalette[Math.floor(fxrand() * activePalette.length)];
+		const sh = hex.replace('#', '');
+		this.r = parseInt(sh.substring(0, 2), 16);
+		this.g = parseInt(sh.substring(2, 4), 16);
+		this.b = parseInt(sh.substring(4, 6), 16);
+		// fxrand() #2–#5: grid area selection — same pattern as DripElement
+		const startCol = Math.floor(fxrand() * grid.cols);
+		const startRow = Math.floor(fxrand() * grid.rows);
+		const cellsW = 1 + Math.floor(fxrand() * (grid.cols - startCol));
+		const cellsH = 1 + Math.floor(fxrand() * (grid.rows - startRow));
+		const endCol = startCol + cellsW - 1;
+		const endRow = startRow + cellsH - 1;
+		const topLeft = grid.cellAt(startCol, startRow);
+		const bottomRight = grid.cellAt(endCol, endRow);
+		const areaX = topLeft.x;
+		const areaY = topLeft.y;
+		const areaW = bottomRight.x + bottomRight.w - topLeft.x;
+		const areaH = bottomRight.y + bottomRight.h - topLeft.y;
+		// fxrand() #6: horizontal center within area
+		this.cx = areaX + fxrand() * areaW;
+		// cy anchored at area bottom — derived, no fxrand
+		this.cy = areaY + areaH;
+		// fxrand() #7: ring count — 5–20
+		this.ringCount = 5 + Math.floor(fxrand() * 16);
+		// fxrand() #8: inner radius — 3%–13% of min area dimension
+		this.innerRadius = Math.min(areaW, areaH) * (0.03 + fxrand() * 0.1);
+		// fxrand() #9: ring spacing — 3%–13% of min area dimension
+		this.ringSpacing = Math.min(areaW, areaH) * (0.03 + fxrand() * 0.1);
+		// fxrand() #10: noise offset — unique Perlin position per instance
+		this.noiseOffset = fxrand() * 999;
+		// fxrand() #11: noise amount — 0.5%–2.5% radial wobble
+		this.noiseAmount = Math.min(areaW, areaH) * (0.005 + fxrand() * 0.02);
+		// fxrand() #12: max stroke weight — cell-relative ceiling
+		this.maxWeight = 1 + Math.floor(fxrand() * Math.floor(grid.cells[0].w / 2));
+	}
+
+	/**
+	 * Draws concentric upward-opening half-circle arcs from the bottom of the grid area.
+	 * Consumes zero fxrand() calls — all randomness is in the constructor.
+	 * @param {p5.Graphics} g - The graphics buffer to draw onto (elementsCanvas).
+	 */
+	draw(g) {
+		g.noFill();
+		g.stroke(this.r, this.g, this.b);
+		for (let i = 0; i < this.ringCount; i++) {
+			const radius = this.innerRadius + i * this.ringSpacing;
+			// Stroke weight: thick inner (i=0) → thin outer (i=ringCount-1)
+			const t = i / Math.max(1, this.ringCount - 1);
+			g.strokeWeight(this.maxWeight * (1 - t) + 1 * t);
+			g.beginShape();
+			for (let v = 0; v <= 64; v++) {
+				// PI (left) → 3PI/2 (upward) → TWO_PI (right) — upward-opening arc
+				const angle = PI + (v / 64) * PI;
+				const wobble = (noise(v * 0.1 + this.noiseOffset + i * 0.3) - 0.5) * 2 * this.noiseAmount;
+				const r = radius + wobble;
+				g.vertex(this.cx + r * Math.cos(angle), this.cy + r * Math.sin(angle));
+			}
+			g.endShape(); // no CLOSE — open arc path
+		}
+	}
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+
+/**
  * Measures the fraction of non-transparent pixels in a p5 graphics buffer.
  * Sample every 8th pixel in both axes for performance.
  * Must be called after elements have been drawn to the target canvas.
@@ -1094,7 +1174,7 @@ function draw() {
 		) {
 			// Roll selects element type. Range: 1–<number of element types>.
 			// As more elements are added: increase roll range and add a new case.
-			const roll = 1 + Math.floor(fxrand() * 10); // 1–10
+			const roll = 1 + Math.floor(fxrand() * 11); // 1–11
 			let element;
 			switch (roll) {
 				case 1:
@@ -1126,6 +1206,9 @@ function draw() {
 					break;
 				case 10:
 					element = new DripElement(activePalette, pgW, pgH, grid);
+					break;
+				case 11:
+					element = new ConcentricArcElement(activePalette, pgW, pgH, grid);
 					break;
 				default:
 					element = new GrainElement(activePalette, pgW, pgH);

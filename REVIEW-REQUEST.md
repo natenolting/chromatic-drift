@@ -1,25 +1,25 @@
-# Review Request — Step 25
+# Review Request — Step 26
 Date: 2026-04-03
 Ready for Review: YES
 
 ## Step
-Step 25 — DripElement: stalactite drips hanging from the top of a grid area
+Step 26 — ConcentricArcElement: concentric half-ring arcs radiating upward from area bottom
 
 ## Files Changed
 
-- `sketch.js` lines ~897–970 (new class): Added `DripElement` class after `SpiralCoilElement`; 6 + dripCount*4 fxrand in constructor (color, grid area x4, dripCount, then cx/len/halfW/noiseOffset per drip); draw() renders each drip as a teardrop filled shape using curveVertex with a noise-driven lateral sway
-- `sketch.js` roll range line: Changed `fxrand() * 9` to `fxrand() * 10`
-- `sketch.js` switch statement: Added `case 10:` dispatching `new DripElement(activePalette, pgW, pgH, grid)`
+- `sketch.js` lines ~977–1055 (new class): Added `ConcentricArcElement` class after `DripElement`; 12 fxrand in constructor (color, grid area x4, cx, ringCount, innerRadius, ringSpacing, noiseOffset, noiseAmount, maxWeight); cy derived from areaY+areaH (not fxrand); draw() renders each ring as a 65-vertex open arc path from PI to TWO_PI with Perlin noise radial wobble and per-ring stroke weight tapering thick-to-thin
+- `sketch.js` roll range line: Changed `fxrand() * 10` to `fxrand() * 11`
+- `sketch.js` switch statement: Added `case 11:` dispatching `new ConcentricArcElement(activePalette, pgW, pgH, grid)`
 
 ## Changes
 
-1. **DripElement class** — new element; filled teardrop stalactites hanging from `this.areaY`; `curveVertex()` outline with 9 control points + 2 anchors per drip; lateral sway from `(noise(noiseOffset) - 0.5) * halfW * 0.5`
-2. **Roll range** — extended from 9 to 10
-3. **Switch case 10** — dispatches DripElement with standard 4-param signature
+1. **ConcentricArcElement class** — new element; stroked concentric upward half-circle arcs anchored at grid area bottom; per-ring stroke weight lerp from maxWeight (inner) to 1 (outer); centered Perlin noise radial wobble; no fill, no CLOSE
+2. **Roll range** — extended from 10 to 11
+3. **Switch case 11** — dispatches ConcentricArcElement with standard 4-param signature
 
 ## fxrand() count
 
-- Constructor: 6 + dripCount * 4 (dripCount = 3–14, so 18–62 total)
+- Constructor: 12
 - draw(): 0
 
 ## Open Questions

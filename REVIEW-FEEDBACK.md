@@ -1,4 +1,4 @@
-# Review Feedback — Step 25
+# Review Feedback — Step 26
 Date: 2026-04-03
 Ready for Builder: YES
 
@@ -16,4 +16,4 @@ None.
 
 ## Cleared
 
-DripElement class (lines 905–975) reviewed and passed: constructor fxrand count correct (6 + dripCount*4), this.areaY correctly stored for draw(), halfW zero-guard in place, curveVertex outline matches brief spec exactly with correct anchor placement, roll range updated to 10 and case 10 dispatches correctly.
+ConcentricArcElement class (lines 986–1055) reviewed and passed: all 12 constructor fxrand calls match spec, cy correctly derived without fxrand, 65-vertex arc correctly spans PI to TWO_PI (upward-opening), per-ring stroke weight lerp correct with edge-case guard, centered wobble formula correct, endShape without CLOSE; roll range updated to 11 and case 11 dispatches correctly.

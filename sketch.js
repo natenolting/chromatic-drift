@@ -384,6 +384,64 @@ class WaveElement {
 
 // ──────────────────────────────────────────────────────────────────────────────
 
+// ─── TopoContourElement ───────────────────────────────────────────────────────
+
+/**
+ * Textural element that draws concentric ellipses radiating from a random
+ * center point — evoking topographic contour lines or a mound cross-section.
+ * All randomness is in the constructor; draw() is deterministic.
+ */
+class TopoContourElement {
+	/**
+	 * @param {string[]} activePalette - Array of hex color strings.
+	 * @param {number} pgW - Width of the target graphics buffer.
+	 * @param {number} pgH - Height of the target graphics buffer.
+	 */
+	constructor(activePalette, pgW, pgH) {
+		this.pgW = pgW;
+		this.pgH = pgH;
+		// fxrand() #1: color index
+		const hex = activePalette[Math.floor(fxrand() * activePalette.length)];
+		const sh = hex.replace("#", "");
+		this.r = parseInt(sh.substring(0, 2), 16);
+		this.g = parseInt(sh.substring(2, 4), 16);
+		this.b = parseInt(sh.substring(4, 6), 16);
+		// fxrand() #2: center X
+		this.cx = fxrand() * pgW;
+		// fxrand() #3: center Y
+		this.cy = fxrand() * pgH;
+		// fxrand() #4: base radius — 5%–25% of the shorter canvas dimension
+		const minDim = Math.min(pgW, pgH);
+		this.baseRadius = minDim * (0.05 + fxrand() * 0.2);
+		// fxrand() #5: ring count — 4–16 rings
+		this.ringCount = 4 + Math.floor(fxrand() * 13);
+		// fxrand() #6: ring spacing — 0.3–0.8 of baseRadius / ringCount
+		this.ringSpacing =
+			(this.baseRadius / this.ringCount) * (0.3 + fxrand() * 0.5);
+		// fxrand() #7: aspect ratio — 0.4–1.0 (squish vertically for mound feel)
+		this.aspectY = 0.4 + fxrand() * 0.6;
+	}
+
+	/**
+	 * Draws concentric ellipses radiating from the center point.
+	 * Consumes zero fxrand() calls — all randomness is in the constructor.
+	 * @param {p5.Graphics} g - The graphics buffer to draw onto (elementsCanvas).
+	 */
+	draw(g) {
+		g.noFill();
+		g.stroke(this.r, this.g, this.b);
+		g.strokeWeight(2);
+
+		for (let i = 1; i <= this.ringCount; i++) {
+			const rx = this.ringSpacing * i;
+			const ry = rx * this.aspectY;
+			g.ellipse(this.cx, this.cy, rx * 2, ry * 2);
+		}
+	}
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+
 /**
  * Measures the fraction of non-transparent pixels in a p5 graphics buffer.
  * Sample every 8th pixel in both axes for performance.
@@ -486,7 +544,7 @@ function draw() {
 		while (measureCoverage(elementsCanvas) < colorField.threshold && drawCount < MAX_ELEMENT_DRAWS) {
 			// Roll selects element type. Range: 1–<number of element types>.
 			// As more elements are added: increase roll range and add a new case.
-			const roll = 1 + Math.floor(fxrand() * 3); // 1, 2, or 3
+			const roll = 1 + Math.floor(fxrand() * 4); // 1, 2, 3, or 4
 			let element;
 			switch (roll) {
 				case 1:
@@ -497,6 +555,9 @@ function draw() {
 					break;
 				case 3:
 					element = new WaveElement(activePalette, pgW, pgH);
+					break;
+				case 4:
+					element = new TopoContourElement(activePalette, pgW, pgH);
 					break;
 				default:
 					element = new GrainElement(activePalette, pgW, pgH);

@@ -19,6 +19,7 @@ Tracks completed steps, deploys, and known gaps.
 | 9 | Unique element instances per slot | ✅ Complete | 2026-04-03 |
 | 10 | Roll-based element selection in while loop | ✅ Complete | 2026-04-03 |
 | 11 | WaveElement: sinusoidal wave band | ✅ Complete | 2026-04-03 |
+| 12 | TopoContourElement: concentric oval contour lines | ✅ Complete | 2026-04-03 |
 
 ---
 
@@ -107,3 +108,4 @@ Applied four Must Fix items from Richard's review:
 | 7 | 392d768 | 2026-04-03 |
 | 8–9 | 401b0ac | 2026-04-03 |
 | 10 | f6bff84 | 2026-04-03 |
+| 11 | fcc0b23 | 2026-04-03 |

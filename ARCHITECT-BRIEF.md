@@ -752,3 +752,97 @@ case 3:
 - Roll range updated to 3, case 3 added to switch
 - Browser renders wave bands compositing over grain/grid texture
 - Write `REVIEW-REQUEST.md` when done
+
+---
+
+## Step 12 — TopoContourElement: concentric oval contour lines
+
+### Context
+- Step 11 committed. Build on current `sketch.js`.
+- Inspired by the green mound with tightly packed parallel curved lines in the reference paintings — like a topographic map cross-section.
+- Add TopoContourElement below WaveElement, above measureCoverage.
+- Update roll range from 3 to 4 and add case 4 in the while loop switch.
+
+### What to build
+
+**1. `TopoContourElement` class — add below WaveElement, above measureCoverage**
+
+```js
+class TopoContourElement {
+    /**
+     * @param {string[]} activePalette - Array of hex color strings.
+     * @param {number} pgW - Width of the target graphics buffer.
+     * @param {number} pgH - Height of the target graphics buffer.
+     */
+    constructor(activePalette, pgW, pgH) {
+        this.pgW = pgW;
+        this.pgH = pgH;
+        // fxrand() #1: color index
+        const hex = activePalette[Math.floor(fxrand() * activePalette.length)];
+        const sh = hex.replace('#', '');
+        this.r = parseInt(sh.substring(0, 2), 16);
+        this.g = parseInt(sh.substring(2, 4), 16);
+        this.b = parseInt(sh.substring(4, 6), 16);
+        // fxrand() #2: center X
+        this.cx = fxrand() * pgW;
+        // fxrand() #3: center Y
+        this.cy = fxrand() * pgH;
+        // fxrand() #4: base radius — 5%–25% of the shorter canvas dimension
+        const minDim = Math.min(pgW, pgH);
+        this.baseRadius = minDim * (0.05 + fxrand() * 0.20);
+        // fxrand() #5: ring count — 4–16 rings
+        this.ringCount = 4 + Math.floor(fxrand() * 13);
+        // fxrand() #6: ring spacing — 0.3–0.8 of baseRadius / ringCount
+        this.ringSpacing = (this.baseRadius / this.ringCount) * (0.3 + fxrand() * 0.5);
+        // fxrand() #7: aspect ratio — 0.4–1.0 (squish vertically for mound feel)
+        this.aspectY = 0.4 + fxrand() * 0.6;
+    }
+
+    /**
+     * Draws concentric ellipses radiating from a center point — topographic contour feel.
+     * Consumes zero fxrand() calls — all randomness is in the constructor.
+     * @param {p5.Graphics} g - The graphics buffer to draw onto (elementsCanvas).
+     */
+    draw(g) {
+        g.noFill();
+        g.stroke(this.r, this.g, this.b);
+        g.strokeWeight(2);
+
+        for (let i = 1; i <= this.ringCount; i++) {
+            const rx = this.ringSpacing * i;
+            const ry = rx * this.aspectY;
+            g.ellipse(this.cx, this.cy, rx * 2, ry * 2);
+        }
+    }
+}
+```
+
+**2. Update the while loop switch — add case 4 and increase roll range**
+
+Change:
+```js
+const roll = 1 + Math.floor(fxrand() * 3); // 1, 2, or 3
+```
+to:
+```js
+const roll = 1 + Math.floor(fxrand() * 4); // 1, 2, 3, or 4
+```
+
+Add case 4 to the switch (before `default`):
+```js
+case 4:
+    element = new TopoContourElement(activePalette, pgW, pgH);
+    break;
+```
+
+### Constraints
+- `fxrand()` only — no `Math.random()` in `TopoContourElement`
+- Constructor consumes exactly 7 fxrand() calls in the listed order
+- `draw()` consumes zero fxrand() calls
+- Do not touch any other element classes or code outside the class and switch block
+
+### Definition of done
+- `TopoContourElement` class added below WaveElement, above measureCoverage
+- Roll range updated to 4, case 4 added to switch
+- Browser renders concentric oval rings compositing over existing textures
+- Write `REVIEW-REQUEST.md` when done

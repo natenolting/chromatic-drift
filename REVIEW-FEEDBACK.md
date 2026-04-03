@@ -509,3 +509,37 @@ PASS. Roll range updated to `fxrand() * 3` → {1,2,3}. case 3 instantiates `Wav
 PASS. GrainElement, GridLineElement, ColorField, grid instantiation, and all other code untouched. ✅
 
 **Ready for Builder: YES. Signal Arch — Step 11 is clear.**
+
+---
+
+## Step 12 Review — 2026-04-03
+
+**Reviewer**: Richard
+**Step**: 12 — TopoContourElement: concentric oval contour lines
+**Status**: APPROVED — no fixes required
+
+### Check 1 — Constructor fxrand() count and ranges
+
+PASS. Exactly 7 fxrand() calls in specified order. Ranges confirmed: cx ∈ [0, pgW], cy ∈ [0, pgH], baseRadius ∈ [5%, 25%] of minDim, ringCount ∈ [4, 16], ringSpacing ∈ [0.3, 0.8] of baseRadius/ringCount, aspectY ∈ [0.4, 1.0]. ✅
+
+### Check 2 — draw() fxrand() count
+
+PASS. Zero fxrand() calls in draw(). ✅
+
+### Check 3 — draw() correctness
+
+PASS. `g.noFill()`, `g.stroke(r,g,b)`, `g.strokeWeight(2)` set before loop. Loop i=1→ringCount: `rx = ringSpacing * i`, `ry = rx * aspectY`, `g.ellipse(cx, cy, rx*2, ry*2)` — correct p5.js diameter-based ellipse call. Rings expand evenly outward. ✅
+
+### Check 4 — Placement
+
+PASS. Class inserted between WaveElement closing separator (line 385) and measureCoverage JSDoc (line 445). ✅
+
+### Check 5 — Switch update
+
+PASS. Roll range `fxrand() * 4` → {1,2,3,4}. case 4 → `TopoContourElement`. Inserted before `default`. ✅
+
+### Check 6 — No drift
+
+PASS. All other element classes, ColorField, grid, and surrounding code untouched. ✅
+
+**Ready for Builder: YES. Signal Arch — Step 12 is clear.**

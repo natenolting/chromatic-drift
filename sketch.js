@@ -462,10 +462,10 @@ class TopoContourElement {
 		this.noiseOffset = fxrand() * 999;
 		// fxrand() #13: noise amount — 5%–20% of baseRadius
 		this.noiseAmount = this.baseRadius * (0.05 + fxrand() * 0.15);
-		// fxrand() #14: min stroke weight — 1–3 (outermost rings)
-		this.minStrokeWeight = 1 + Math.floor(fxrand() * 3);
-		// fxrand() #15: max stroke weight — minStrokeWeight+1 to minStrokeWeight+5 (innermost rings)
-		this.maxStrokeWeight = this.minStrokeWeight + 1 + Math.floor(fxrand() * 5);
+		const cellW = grid.cells[0].w;
+		this.minStrokeWeight = 1; // 1px (thin end, fixed)
+		// fxrand() #14: max stroke weight — up to half cell width (innermost rings)
+		this.maxStrokeWeight = 1 + Math.floor(fxrand() * Math.floor(cellW / 2));
 	}
 
 	/**
@@ -538,7 +538,8 @@ class RingScatterElement {
 		const areaH = bottomRight.y + bottomRight.h - topLeft.y;
 		// fxrand() #6: circle count — 5–25
 		this.count = 5 + Math.floor(fxrand() * 21);
-		// fxrand() #7+ (8 per circle): cx, cy, radius, minWeight, maxWeight, strokeNoiseOffset, noiseOffset, noiseAmount
+		// fxrand() #7+ (7 per circle): cx, cy, radius, maxWeight, strokeNoiseOffset, noiseOffset, noiseAmount
+		const cellW = grid.cells[0].w;
 		const minDim = Math.min(areaW, areaH);
 		this.circles = [];
 		for (let i = 0; i < this.count; i++) {
@@ -546,8 +547,8 @@ class RingScatterElement {
 				cx: areaX + fxrand() * areaW,
 				cy: areaY + fxrand() * areaH,
 				radius: minDim * (0.005 + fxrand() * 0.5), // 0.5%–50.5% of area minDim
-				minWeight: 0.5 + fxrand() * 2,             // 0.5–2.5px (thin end)
-				maxWeight: 3 + fxrand() * 10,              // 3–13px (thick end)
+				minWeight: 1,                               // 1px (thin end, fixed)
+				maxWeight: 1 + Math.floor(fxrand() * Math.floor(cellW / 2)), // up to cellW/2 (thick end)
 				strokeNoiseOffset: fxrand() * 999,         // unique noise seed for stroke variation
 				noiseOffset: fxrand() * 999,               // unique noise position per circle
 				noiseAmount: minDim * (0.005 + fxrand() * 0.02), // 0.5%–2.5% of area minDim

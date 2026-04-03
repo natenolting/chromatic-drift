@@ -27,6 +27,7 @@ Tracks completed steps, deploys, and known gaps.
 | 17 | RingScatterElement: organic noise perturbation per circle | ✅ Complete | 2026-04-03 |
 | 18 | Widen size ranges for RingScatterElement and TopoContourElement | ✅ Complete | 2026-04-03 |
 | 19 | RingScatterElement: per-segment stroke weight variation | ✅ Complete | 2026-04-03 |
+| 20 | Cell-relative stroke weight for TopoContourElement and RingScatterElement | ✅ Complete | 2026-04-03 |
 
 
 ---
@@ -130,6 +131,19 @@ Applied four Must Fix items from Richard's review:
 - Stroke weight lerp: `t = (i-1) / Math.max(1, ringCount-1)` — handles ringCount=1 edge case; thickest ring innermost, thinnest outermost
 - drawingContext.save()/clip()/restore() wraps the full ring loop — rings that extend beyond the area are hard-clipped
 - Total constructor fxrand() count: 15; draw() fxrand() count: 0
+
+## Step 20 — Files Changed
+
+- `sketch.js` — TopoContourElement constructor: added `const cellW = grid.cells[0].w`; replaced fixed minStrokeWeight with `1` and maxStrokeWeight with `1 + Math.floor(fxrand() * Math.floor(cellW / 2))`
+- `sketch.js` — RingScatterElement constructor: added `const cellW = grid.cells[0].w` after minDim; per-circle maxWeight changed to `1 + fxrand() * Math.floor(cellW / 2)`
+
+## Step 20 — Key Decisions
+
+- `cellW = grid.cells[0].w` computed once in each constructor — same pattern as GridLineElement
+- Max stroke weight ceiling: `Math.floor(cellW / 2)` — matches the "half a cell's width" spec; `Math.floor` ensures integer pixel values
+- minWeight fixed at 1 (thinnest visible stroke); noise lerp drives the full range up to maxWeight per segment/ring
+- TopoContourElement constructor fxrand() count: 14 (maxStrokeWeight replaces the previous fixed 2 — no new fxrand call added; fxrand count unchanged from Step 14)
+- RingScatterElement per-circle fxrand count: 7 (maxWeight was already fxrand — value range changed, not call count)
 
 ---
 

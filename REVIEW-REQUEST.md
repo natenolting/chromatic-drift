@@ -1,24 +1,25 @@
-# Review Request — Step 19
+# Review Request — Step 20
 Date: 2026-04-03
 Ready for Review: YES
 
 ## Step
-Step 19 — RingScatterElement: per-segment stroke weight variation
+Step 20 — Cell-relative stroke weight for TopoContourElement and RingScatterElement
 
 ## Files Changed
 
-- `sketch.js` — RingScatterElement constructor (~line 549): replaced `weight` with `minWeight`, `maxWeight`, `strokeNoiseOffset` (3 fxrand() calls replacing 1; per-circle count 6→8)
-- `sketch.js` — RingScatterElement draw() (~line 564): replaced beginShape/vertex/endShape with precomputed pts array + 32 g.line() segments each with per-segment noise-driven strokeWeight
+- `sketch.js` — TopoContourElement constructor (~line 465): added `const cellW = grid.cells[0].w`; `maxStrokeWeight` fxrand() #14 now produces `1 + Math.floor(fxrand() * Math.floor(cellW / 2))` instead of a fixed small range
+- `sketch.js` — RingScatterElement constructor (~line 542): added `const cellW = grid.cells[0].w`; per-circle `maxWeight` fxrand() now produces `1 + fxrand() * Math.floor(cellW / 2)` instead of a fixed small range
 
 ## Changes
 
-1. **Constructor** — `weight` removed; `minWeight` (0.5–2.5px), `maxWeight` (3–13px), `strokeNoiseOffset` added per circle; gives each ring a wide thick-to-thin range
-2. **draw()** — vertices precomputed into `pts[]` array; 32 individual `g.line()` calls with `g.strokeWeight()` set per segment via `noise(s * 0.15 + c.strokeNoiseOffset)`; produces ~4–5 thick/thin cycles per ring
+1. **TopoContourElement** — `maxStrokeWeight` scaled to `Math.floor(cellW / 2)` ceiling; innermost rings can now be as thick as half a cell's width, matching GridLineElement's convention
+2. **RingScatterElement** — per-circle `maxWeight` scaled to `Math.floor(cellW / 2)` ceiling; same convention; per-segment noise lerp already drives the full min–max range
 
 ## fxrand() count
 
-- Constructor: 6 + count * 8 (was 6 + count * 6)
-- draw(): 0 (unchanged)
+- TopoContourElement constructor: 14 (unchanged — fxrand call count same, range changed)
+- RingScatterElement constructor: 6 + count * 7 (unchanged — fxrand call count same, range changed)
+- Both draw(): 0 (unchanged)
 
 ## Open Questions
 

@@ -26,6 +26,7 @@ Tracks completed steps, deploys, and known gaps.
 | 16 | RingScatterElement: scattered stroked circles across a grid area | ✅ Complete | 2026-04-03 |
 | 17 | RingScatterElement: organic noise perturbation per circle | ✅ Complete | 2026-04-03 |
 | 18 | Widen size ranges for RingScatterElement and TopoContourElement | ✅ Complete | 2026-04-03 |
+| 19 | RingScatterElement: per-segment stroke weight variation | ✅ Complete | 2026-04-03 |
 
 ---
 

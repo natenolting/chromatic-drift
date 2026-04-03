@@ -538,7 +538,7 @@ class RingScatterElement {
 		const areaH = bottomRight.y + bottomRight.h - topLeft.y;
 		// fxrand() #6: circle count — 5–25
 		this.count = 5 + Math.floor(fxrand() * 21);
-		// fxrand() #7+ (6 per circle): cx, cy, radius, weight, noiseOffset, noiseAmount
+		// fxrand() #7+ (8 per circle): cx, cy, radius, minWeight, maxWeight, strokeNoiseOffset, noiseOffset, noiseAmount
 		const minDim = Math.min(areaW, areaH);
 		this.circles = [];
 		for (let i = 0; i < this.count; i++) {
@@ -546,8 +546,10 @@ class RingScatterElement {
 				cx: areaX + fxrand() * areaW,
 				cy: areaY + fxrand() * areaH,
 				radius: minDim * (0.005 + fxrand() * 0.5), // 0.5%–50.5% of area minDim
-				weight: 1 + fxrand() * 4,                  // 1–5px stroke
-				noiseOffset: fxrand() * 999,                // unique noise position per circle
+				minWeight: 0.5 + fxrand() * 2,             // 0.5–2.5px (thin end)
+				maxWeight: 3 + fxrand() * 10,              // 3–13px (thick end)
+				strokeNoiseOffset: fxrand() * 999,         // unique noise seed for stroke variation
+				noiseOffset: fxrand() * 999,               // unique noise position per circle
 				noiseAmount: minDim * (0.005 + fxrand() * 0.02), // 0.5%–2.5% of area minDim
 			});
 		}
@@ -562,16 +564,22 @@ class RingScatterElement {
 		g.noFill();
 		g.stroke(this.r, this.g, this.b);
 		for (const c of this.circles) {
-			g.strokeWeight(c.weight);
-			g.beginShape();
-			for (let s = 0; s <= 32; s++) {
+			// Precompute all 32 vertices with shape wobble
+			const pts = [];
+			for (let s = 0; s < 32; s++) {
 				const angle = (s / 32) * TWO_PI;
 				const cosA = Math.cos(angle);
 				const sinA = Math.sin(angle);
 				const wobble = c.noiseAmount * (noise(cosA * 2 + c.noiseOffset, sinA * 2) - 0.5) * 2;
-				g.vertex(c.cx + cosA * (c.radius + wobble), c.cy + sinA * (c.radius + wobble));
+				pts.push([c.cx + cosA * (c.radius + wobble), c.cy + sinA * (c.radius + wobble)]);
 			}
-			g.endShape(CLOSE);
+			// Draw 32 segments with per-segment stroke weight from noise
+			for (let s = 0; s < 32; s++) {
+				const wt = noise(s * 0.15 + c.strokeNoiseOffset);
+				g.strokeWeight(c.minWeight + (c.maxWeight - c.minWeight) * wt);
+				const next = (s + 1) % 32;
+				g.line(pts[s][0], pts[s][1], pts[next][0], pts[next][1]);
+			}
 		}
 	}
 }

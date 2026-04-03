@@ -1,23 +1,24 @@
-# Review Request — Step 18
+# Review Request — Step 19
 Date: 2026-04-03
 Ready for Review: YES
 
 ## Step
-Step 18 — Widen size ranges for RingScatterElement and TopoContourElement
+Step 19 — RingScatterElement: per-segment stroke weight variation
 
 ## Files Changed
 
-- `sketch.js` — TopoContourElement constructor (line 453): baseRadius range widened from 5%–25% to 2%–52% of area minDim
-- `sketch.js` — RingScatterElement constructor (line 548): circle radius range widened from 1%–9% to 0.5%–50.5% of area minDim
+- `sketch.js` — RingScatterElement constructor (~line 549): replaced `weight` with `minWeight`, `maxWeight`, `strokeNoiseOffset` (3 fxrand() calls replacing 1; per-circle count 6→8)
+- `sketch.js` — RingScatterElement draw() (~line 564): replaced beginShape/vertex/endShape with precomputed pts array + 32 g.line() segments each with per-segment noise-driven strokeWeight
 
 ## Changes
 
-1. **TopoContourElement baseRadius** — `minDim * (0.05 + fxrand() * 0.2)` → `minDim * (0.02 + fxrand() * 0.5)`; allows rings to span nearly the full area
-2. **RingScatterElement radius** — `minDim * (0.01 + fxrand() * 0.08)` → `minDim * (0.005 + fxrand() * 0.5)`; allows circles from tiny to nearly area-filling
+1. **Constructor** — `weight` removed; `minWeight` (0.5–2.5px), `maxWeight` (3–13px), `strokeNoiseOffset` added per circle; gives each ring a wide thick-to-thin range
+2. **draw()** — vertices precomputed into `pts[]` array; 32 individual `g.line()` calls with `g.strokeWeight()` set per segment via `noise(s * 0.15 + c.strokeNoiseOffset)`; produces ~4–5 thick/thin cycles per ring
 
 ## fxrand() count
 
-- Unchanged for both classes — only multiplier constants changed.
+- Constructor: 6 + count * 8 (was 6 + count * 6)
+- draw(): 0 (unchanged)
 
 ## Open Questions
 

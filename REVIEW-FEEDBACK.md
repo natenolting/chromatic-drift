@@ -512,6 +512,36 @@ PASS. GrainElement, GridLineElement, ColorField, grid instantiation, and all oth
 
 ---
 
+## Step 19 Review — 2026-04-03
+
+**Reviewer**: Richard
+**Step**: 19 — RingScatterElement: per-segment stroke weight variation
+**Status**: APPROVED — no fixes required
+
+### Check 1 — Constructor: weight → minWeight/maxWeight/strokeNoiseOffset
+
+PASS. weight removed. minWeight (0.5–2.5px), maxWeight (3–13px), strokeNoiseOffset added. Per-circle fxrand count is now 8: cx, cy, radius, minWeight, maxWeight, strokeNoiseOffset, noiseOffset, noiseAmount. ✅
+
+### Check 2 — draw(): pts precomputation
+
+PASS. 32 vertices (s=0..31), cosA/sinA cached, wobble applied. ✅
+
+### Check 3 — draw(): per-segment line with strokeWeight
+
+PASS. `next = (s+1) % 32` correctly closes the loop (segment 31→0). `noise(s * 0.15 + strokeNoiseOffset)` returns 0–1, lerped to [minWeight, maxWeight]. g.stroke() set once before outer loop — color constant, weight varies. Zero fxrand() calls. ✅
+
+### Check 4 — No drift
+
+PASS. Only the two specified locations changed. ✅
+
+### Should Fix (non-blocking)
+
+- sketch.js:541 — comment says "6 per circle: cx, cy, radius, **weight**, noiseOffset, noiseAmount" — now 8 per circle and `weight` is gone. Update to "8 per circle: cx, cy, radius, minWeight, maxWeight, strokeNoiseOffset, noiseOffset, noiseAmount".
+
+**Ready for Builder: YES. Signal Arch — Step 19 is clear.**
+
+---
+
 ## Step 18 Review — 2026-04-03
 
 **Reviewer**: Richard

@@ -588,6 +588,96 @@ class RingScatterElement {
 // ──────────────────────────────────────────────────────────────────────────────
 
 /**
+ * ZigzagMountainElement — layered triangular peak silhouettes contained within a selected grid area.
+ * Layers are sorted back-to-front by baseHeight (tallest first = background). Each layer is a filled
+ * polygon with Perlin noise–wobbled peak heights and per-layer alpha for depth recession.
+ * Consumes zero fxrand() in draw().
+ * Constructor fxrand() count: 6 + layerCount * 4
+ */
+class ZigzagMountainElement {
+	/**
+	 * @param {string[]} activePalette - Expanded palette of hex color strings.
+	 * @param {number} pgW - Width of the pg graphics buffer in pixels.
+	 * @param {number} pgH - Height of the pg graphics buffer in pixels.
+	 * @param {Grid} grid - The active grid instance.
+	 */
+	constructor(activePalette, pgW, pgH, grid) {
+		// fxrand() #1: color index
+		const hex = activePalette[Math.floor(fxrand() * activePalette.length)];
+		const sh = hex.replace('#', '');
+		this.r = parseInt(sh.substring(0, 2), 16);
+		this.g = parseInt(sh.substring(2, 4), 16);
+		this.b = parseInt(sh.substring(4, 6), 16);
+		// fxrand() #2–#5: grid area selection — same pattern as RingScatterElement
+		const startCol = Math.floor(fxrand() * grid.cols);
+		const startRow = Math.floor(fxrand() * grid.rows);
+		const cellsW = 1 + Math.floor(fxrand() * (grid.cols - startCol));
+		const cellsH = 1 + Math.floor(fxrand() * (grid.rows - startRow));
+		const endCol = startCol + cellsW - 1;
+		const endRow = startRow + cellsH - 1;
+		const topLeft = grid.cellAt(startCol, startRow);
+		const bottomRight = grid.cellAt(endCol, endRow);
+		this.areaX = topLeft.x;
+		this.areaY = topLeft.y;
+		this.areaW = bottomRight.x + bottomRight.w - topLeft.x;
+		this.areaH = bottomRight.y + bottomRight.h - topLeft.y;
+		// fxrand() #6: layer count — 2–4
+		const layerCount = 2 + Math.floor(fxrand() * 3);
+		// fxrand() #7+ (4 per layer): peakCount, baseHeight, heightVariance, noiseOffset
+		this.layers = [];
+		for (let i = 0; i < layerCount; i++) {
+			this.layers.push({
+				peakCount:      3 + Math.floor(fxrand() * 8),  // 3–10 peaks per layer
+				baseHeight:     0.2 + fxrand() * 0.6,           // 20%–80% of areaH
+				heightVariance: 0.1 + fxrand() * 0.4,           // 10%–50% wobble swing
+				noiseOffset:    fxrand() * 999,                  // unique Perlin seed per layer
+			});
+		}
+		// Sort back-to-front: tallest baseHeight draws first (background)
+		this.layers.sort((a, b) => b.baseHeight - a.baseHeight);
+	}
+
+	/**
+	 * Draws layered mountain silhouettes onto the given graphics buffer.
+	 * Consumes zero fxrand() calls — all randomness is in the constructor.
+	 * @param {p5.Graphics} g - The graphics buffer to draw onto (elementsCanvas).
+	 */
+	draw(g) {
+		g.noStroke();
+		const layerCount = this.layers.length;
+		for (let li = 0; li < layerCount; li++) {
+			const layer = this.layers[li];
+			// Alpha lerp: back layers (li=0) → 120, front (li=layerCount-1) → 220
+			const alpha = Math.round(120 + (li / Math.max(1, layerCount - 1)) * 100);
+			g.fill(this.r, this.g, this.b, alpha);
+			const peakCount = layer.peakCount;
+			const peakH = layer.baseHeight * this.areaH;
+			// Valley y is fixed per layer at 60% of peakH above the bottom edge
+			const valleyY = (this.areaY + this.areaH) - peakH * 0.6;
+			g.beginShape();
+			// Bottom-left anchor
+			g.vertex(this.areaX, this.areaY + this.areaH);
+			for (let i = 0; i < peakCount; i++) {
+				const peakX = this.areaX + (i / Math.max(1, peakCount - 1)) * this.areaW;
+				const wobble = noise(i * 0.3 + layer.noiseOffset) * layer.heightVariance * peakH;
+				const peakY = (this.areaY + this.areaH) - peakH - wobble;
+				g.vertex(peakX, peakY);
+				// Valley between this peak and next
+				if (i < peakCount - 1) {
+					const nextPeakX = this.areaX + ((i + 1) / Math.max(1, peakCount - 1)) * this.areaW;
+					g.vertex((peakX + nextPeakX) / 2, valleyY);
+				}
+			}
+			// Bottom-right anchor
+			g.vertex(this.areaX + this.areaW, this.areaY + this.areaH);
+			g.endShape(CLOSE);
+		}
+	}
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+
+/**
  * Measures the fraction of non-transparent pixels in a p5 graphics buffer.
  * Sample every 8th pixel in both axes for performance.
  * Must be called after elements have been drawn to the target canvas.
@@ -682,14 +772,30 @@ function draw() {
 			activePalette.push(suggestColor(activePalette));
 		}
 
+		// Palette bar: one swatch per activePalette color across the bottom of elementsCanvas
+		const barHeight = 80;
+		const swatchW = pgW / activePalette.length;
+		elementsCanvas.noStroke();
+		for (let i = 0; i < activePalette.length; i++) {
+			const sh = activePalette[i].replace("#", "");
+			const sr = parseInt(sh.substring(0, 2), 16);
+			const sg = parseInt(sh.substring(2, 4), 16);
+			const sb = parseInt(sh.substring(4, 6), 16);
+			elementsCanvas.fill(sr, sg, sb, 255);
+			elementsCanvas.rect(i * swatchW, pgH - barHeight, swatchW, barHeight);
+		}
+
 		// fxrand() calls 7+: while loop — each iteration: roll (1 call) +
 		//   constructor calls for chosen element + draw() calls
 		const MAX_ELEMENT_DRAWS = 50;
 		let drawCount = 0;
-		while (measureCoverage(elementsCanvas) < colorField.threshold && drawCount < MAX_ELEMENT_DRAWS) {
+		while (
+			measureCoverage(elementsCanvas) < colorField.threshold &&
+			drawCount < MAX_ELEMENT_DRAWS
+		) {
 			// Roll selects element type. Range: 1–<number of element types>.
 			// As more elements are added: increase roll range and add a new case.
-			const roll = 1 + Math.floor(fxrand() * 5); // 1, 2, 3, 4, or 5
+			const roll = 1 + Math.floor(fxrand() * 6); // 1, 2, 3, 4, 5, or 6
 			let element;
 			switch (roll) {
 				case 1:
@@ -707,25 +813,15 @@ function draw() {
 				case 5:
 					element = new RingScatterElement(activePalette, pgW, pgH, grid);
 					break;
+				case 6:
+					element = new ZigzagMountainElement(activePalette, pgW, pgH, grid);
+					break;
 				default:
 					element = new GrainElement(activePalette, pgW, pgH);
 					break;
 			}
 			element.draw(elementsCanvas);
 			drawCount++;
-		}
-
-		// Palette bar: one swatch per activePalette color across the bottom of elementsCanvas
-		const barHeight = 80;
-		const swatchW = pgW / activePalette.length;
-		elementsCanvas.noStroke();
-		for (let i = 0; i < activePalette.length; i++) {
-			const sh = activePalette[i].replace("#", "");
-			const sr = parseInt(sh.substring(0, 2), 16);
-			const sg = parseInt(sh.substring(2, 4), 16);
-			const sb = parseInt(sh.substring(4, 6), 16);
-			elementsCanvas.fill(sr, sg, sb, 255);
-			elementsCanvas.rect(i * swatchW, pgH - barHeight, swatchW, barHeight);
 		}
 
 		// Composite elements onto pg

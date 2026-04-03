@@ -1035,3 +1035,565 @@ g.endShape();
 - Noise wobble added to both edges in WaveElement
 - Browser renders organic, irregular forms instead of perfect geometry
 - Write `REVIEW-REQUEST.md` when done
+
+---
+
+## Step 14 — TopoContourElement: grid area containment + per-ring stroke weight variation
+
+### Context
+- Step 13 committed. Build on current `sketch.js`.
+- Read `TopoContourElement` fully before editing — do not guess line numbers.
+
+### Changes
+
+#### 1. Add `grid` parameter to constructor
+
+Change signature: `constructor(activePalette, pgW, pgH, grid)`  
+Store as `this.grid = grid`.
+
+#### 2. Replace cx/cy absolute fxrand() with grid-area-relative fxrand()
+
+Replace the existing fxrand() calls for `cx` and `cy` with a grid area selection block, inserted **before** them. New fxrand() order in constructor:
+
+```
+fxrand() #1:  color index          (unchanged)
+fxrand() #2:  startCol             (NEW — Math.floor(fxrand() * grid.cols))
+fxrand() #3:  startRow             (NEW — Math.floor(fxrand() * grid.rows))
+fxrand() #4:  areaW                (NEW — 1 + Math.floor(fxrand() * (grid.cols - startCol)))
+fxrand() #5:  areaH                (NEW — 1 + Math.floor(fxrand() * (grid.rows - startRow)))
+fxrand() #6:  cx within area       (replaces old cx — areaPixX + fxrand() * areaPixW)
+fxrand() #7:  cy within area       (replaces old cy — areaPixY + fxrand() * areaPixH)
+fxrand() #8:  baseRadius           (unchanged)
+fxrand() #9:  ringCount            (unchanged)
+fxrand() #10: ringSpacing          (unchanged)
+fxrand() #11: aspectY              (unchanged)
+fxrand() #12: noiseOffset          (unchanged)
+fxrand() #13: noiseAmount          (unchanged)
+fxrand() #14: minStrokeWeight      (NEW — 1 + Math.floor(fxrand() * 3), range 1–3)
+fxrand() #15: maxStrokeWeight      (NEW — minStrokeWeight + 1 + Math.floor(fxrand() * 5), range min+1 to min+5)
+```
+
+Compute area pixel bounds from grid cells in constructor:
+```js
+const endCol = startCol + areaW - 1;
+const endRow = startRow + areaH - 1;
+const topLeft = grid.cellAt(startCol, startRow);
+const bottomRight = grid.cellAt(endCol, endRow);
+this.areaX = topLeft.x;
+this.areaY = topLeft.y;
+this.areaW = bottomRight.x + bottomRight.w - topLeft.x;
+this.areaH = bottomRight.y + bottomRight.h - topLeft.y;
+```
+
+Then derive cx/cy:
+```js
+this.cx = this.areaX + fxrand() * this.areaW;
+this.cy = this.areaY + fxrand() * this.areaH;
+```
+
+#### 3. Per-ring stroke weight in draw()
+
+Remove the single `g.strokeWeight(2)` before the loop.  
+Inside the ring loop, set per-ring weight interpolated from max (inner) to min (outer):
+```js
+const t = (i - 1) / Math.max(1, this.ringCount - 1); // 0 at innermost, 1 at outermost
+g.strokeWeight(this.maxStrokeWeight * (1 - t) + this.minStrokeWeight * t);
+```
+
+#### 4. Clip draw to grid area using drawingContext
+
+Wrap the entire ring loop in draw() with a clip:
+```js
+g.drawingContext.save();
+g.drawingContext.beginPath();
+g.drawingContext.rect(this.areaX, this.areaY, this.areaW, this.areaH);
+g.drawingContext.clip();
+
+// ... existing ring loop ...
+
+g.drawingContext.restore();
+```
+
+#### 5. Update switch case 4
+
+```js
+case 4:
+    element = new TopoContourElement(activePalette, pgW, pgH, grid);
+    break;
+```
+
+#### 6. Update default fallback (if it also instantiates TopoContourElement — check first)
+
+The default uses GrainElement, no change needed.
+
+### Flags
+- Flag: `areaW` / `areaH` naming collision — constructor already declares `this.areaW` / `this.areaH` for pixel dimensions. The local `areaW` / `areaH` cell-count variables must be renamed to avoid shadowing (e.g. `cellsW`, `cellsH`) before assigning to `this.areaW` / `this.areaH`.
+- Flag: `g.drawingContext` is the raw HTML5 Canvas 2D context on a p5.Graphics object. `save()`/`clip()`/`restore()` follow standard Canvas API — no p5 wrapper. This is the correct approach.
+- Flag: draw() must remain zero fxrand() calls. The per-ring strokeWeight uses only `this.minStrokeWeight`, `this.maxStrokeWeight`, `i`, and `this.ringCount` — no fxrand().
+
+### Definition of done
+- TopoContourElement constructor accepts `grid` as 4th arg
+- Rings are clipped to a randomly selected grid area
+- Center (cx, cy) is always within that area
+- Each ring has a distinct strokeWeight tapering from maxStrokeWeight (innermost) to minStrokeWeight (outermost)
+- Total constructor fxrand() count is 15
+- draw() fxrand() count remains 0
+- Switch case 4 passes `grid`
+- Write `REVIEW-REQUEST.md` when done
+
+---
+
+## Step 15 — TopoContourElement: remove hard clip, contain by geometry sizing
+
+### Context
+- Step 14 committed. Build on current `sketch.js`.
+- The drawingContext clip produces a visible hard edge at the area boundary. Replace with geometry-based containment: size rings to fit the area naturally.
+- Read TopoContourElement constructor and draw() before editing. Do not guess line numbers.
+
+### Changes
+
+#### 1. Constructor — change baseRadius to use area dimensions
+
+Replace:
+```js
+const minDim = Math.min(pgW, pgH);
+this.baseRadius = minDim * (0.05 + fxrand() * 0.2);
+```
+With:
+```js
+const minDim = Math.min(this.areaW, this.areaH);
+this.baseRadius = minDim * (0.05 + fxrand() * 0.2);
+```
+
+`this.areaW` and `this.areaH` are already set before this line — no reordering needed.
+
+#### 2. draw() — remove drawingContext clip block
+
+Remove these five lines entirely:
+```js
+g.drawingContext.save();
+g.drawingContext.beginPath();
+g.drawingContext.rect(this.areaX, this.areaY, this.areaW, this.areaH);
+g.drawingContext.clip();
+// ... (ring loop stays) ...
+g.drawingContext.restore();
+```
+
+The ring loop itself is unchanged. Only the save/clip/restore wrapper is removed.
+
+### fxrand() count
+- Constructor: 15 (unchanged — only the `minDim` source changes, not fxrand() call count)
+- draw(): 0 (unchanged)
+
+### Definition of done
+- No `drawingContext` calls remain in TopoContourElement
+- `baseRadius` is sized relative to `this.areaW`/`this.areaH`
+- All other constructor and draw() logic unchanged
+- Write `REVIEW-REQUEST.md` when done
+
+---
+
+## Step 16 — RingScatterElement: scattered stroked circles across a grid area
+
+### Context
+- Step 15 committed. Build on current `sketch.js`.
+- New element class. Read the file to find the correct insertion point (after TopoContourElement closing separator, before measureCoverage).
+- Follows the same grid area + palette pattern as GridLineElement and TopoContourElement.
+
+### Class structure
+
+```js
+class RingScatterElement {
+    constructor(activePalette, pgW, pgH, grid)
+    draw(g)
+}
+```
+
+### Constructor — fxrand() calls
+
+```
+#1: color index — one color for all circles in this instance
+#2: startCol — Math.floor(fxrand() * grid.cols)
+#3: startRow — Math.floor(fxrand() * grid.rows)
+#4: cellsW   — 1 + Math.floor(fxrand() * (grid.cols - startCol))
+#5: cellsH   — 1 + Math.floor(fxrand() * (grid.rows - startRow))
+#6: count    — 5 + Math.floor(fxrand() * 21)  → 5–25 circles
+```
+
+Compute area pixel bounds from grid (same as TopoContourElement):
+```js
+const endCol = startCol + cellsW - 1;
+const endRow = startRow + cellsH - 1;
+const topLeft = grid.cellAt(startCol, startRow);
+const bottomRight = grid.cellAt(endCol, endRow);
+const areaX = topLeft.x;
+const areaY = topLeft.y;
+const areaW = bottomRight.x + bottomRight.w - topLeft.x;
+const areaH = bottomRight.y + bottomRight.h - topLeft.y;
+```
+
+Then loop `count` times to build `this.circles` array — each circle gets 4 fxrand() calls:
+```js
+this.circles = [];
+const minDim = Math.min(areaW, areaH);
+for (let i = 0; i < this.count; i++) {
+    this.circles.push({
+        cx: areaX + fxrand() * areaW,
+        cy: areaY + fxrand() * areaH,
+        radius: minDim * (0.01 + fxrand() * 0.08),  // 1%–9% of area minDim
+        weight: 1 + fxrand() * 4,                    // 1–5px stroke
+    });
+}
+```
+
+Total fxrand() per constructor: 6 + count * 4. Variable but deterministic for any given hash.
+
+### draw()
+
+Zero fxrand() calls. Iterate `this.circles`, set strokeWeight per circle, draw ellipse:
+```js
+draw(g) {
+    g.noFill();
+    g.stroke(this.r, this.g, this.b);
+    for (const c of this.circles) {
+        g.strokeWeight(c.weight);
+        g.ellipse(c.cx, c.cy, c.radius * 2, c.radius * 2);
+    }
+}
+```
+
+### Switch update
+
+- Increment roll range from `fxrand() * 4` to `fxrand() * 5` — produces {1,2,3,4,5}
+- Add `case 5: element = new RingScatterElement(activePalette, pgW, pgH, grid); break;` before `default`
+
+### Flag
+- No noise perturbation on this element — plain circles. The scatter pattern is the texture.
+- `g.ellipse()` takes (x, y, w, h) in p5.js — pass `c.radius * 2` for both w and h.
+- Variable fxrand() count per instance is acceptable — for any given token hash, `count` is fixed, so total calls per instance is deterministic.
+
+### Definition of done
+- RingScatterElement class inserted after TopoContourElement, before measureCoverage
+- Constructor builds `this.circles` array with per-circle cx, cy, radius, weight
+- draw() iterates circles, sets strokeWeight per circle, draws ellipse
+- Roll range updated to 5, case 5 added
+- Write `REVIEW-REQUEST.md` when done
+
+---
+
+## Step 17 — RingScatterElement: organic noise perturbation per circle
+
+### Context
+- Step 16 committed. Build on current `sketch.js`.
+- RingScatterElement circles currently use `g.ellipse()` — perfect geometry. Replace with noise-perturbed vertex paths, same approach as TopoContourElement rings.
+- Read RingScatterElement constructor and draw() before editing. Do not guess line numbers.
+
+### Changes
+
+#### 1. Constructor — add noiseOffset and noiseAmount per circle
+
+Each circle object in `this.circles` currently has: `{ cx, cy, radius, weight }`.  
+Add two more fxrand() calls per circle (after weight):
+
+```js
+this.circles.push({
+    cx: areaX + fxrand() * areaW,
+    cy: areaY + fxrand() * areaH,
+    radius: minDim * (0.01 + fxrand() * 0.08),
+    weight: 1 + fxrand() * 4,
+    noiseOffset: fxrand() * 999,                      // unique noise position per circle
+    noiseAmount: minDim * (0.005 + fxrand() * 0.02),  // 0.5%–2.5% of area minDim
+});
+```
+
+Per-circle fxrand() count increases from 4 to 6. Total constructor: 6 + count * 6.
+
+#### 2. draw() — replace g.ellipse() with 32-step noise-perturbed vertex path
+
+Replace:
+```js
+g.ellipse(c.cx, c.cy, c.radius * 2, c.radius * 2);
+```
+With:
+```js
+g.beginShape();
+for (let s = 0; s <= 32; s++) {
+    const angle = (s / 32) * TWO_PI;
+    const cosA = Math.cos(angle);
+    const sinA = Math.sin(angle);
+    const wobble = c.noiseAmount * (noise(cosA * 2 + c.noiseOffset, sinA * 2) - 0.5) * 2;
+    g.vertex(c.cx + cosA * (c.radius + wobble), c.cy + sinA * (c.radius + wobble));
+}
+g.endShape(CLOSE);
+```
+
+32 steps (vs 64 in TopoContourElement) — circles are smaller so fewer vertices needed.
+
+### Flags
+- draw() must remain zero fxrand() calls. noise() is a p5 global — no fxrand() consumed.
+- Cache cosA/sinA per vertex (same efficiency fix as TopoContourElement).
+- No changes to roll range, switch, or any other class.
+
+### Definition of done
+- Each circle in this.circles has noiseOffset and noiseAmount
+- draw() uses beginShape/vertex/endShape(CLOSE) per circle with 32-step noise wobble
+- cosA/sinA cached per vertex to avoid redundant trig
+- draw() fxrand() count remains 0
+- Write `REVIEW-REQUEST.md` when done
+
+---
+
+## Step 18 — Widen size ranges for RingScatterElement and TopoContourElement
+
+### Context
+- Steps 16–17 committed. Build on current `sketch.js`.
+- Both elements are currently too small. Expand ranges so instances can appear very large or very small.
+- Two one-line changes. Build directly — no plan needed.
+
+### Changes
+
+**RingScatterElement** — in the constructor circle loop, change:
+```js
+radius: minDim * (0.01 + fxrand() * 0.08),
+```
+To:
+```js
+radius: minDim * (0.005 + fxrand() * 0.5),
+```
+Range: 0.5%–50.5% of area minDim (was 1%–9%).
+
+**TopoContourElement** — in the constructor, change:
+```js
+this.baseRadius = minDim * (0.05 + fxrand() * 0.2);
+```
+To:
+```js
+this.baseRadius = minDim * (0.02 + fxrand() * 0.5);
+```
+Range: 2%–52% of area minDim (was 5%–25%).
+
+### Flags
+- fxrand() call counts unchanged — only the multiplier constants change.
+- No other changes to either class.
+- Write `REVIEW-REQUEST.md` when done.
+
+---
+
+## Step 19 — RingScatterElement: per-segment stroke weight variation along each circle
+
+### Context
+- Steps 16–18 committed. Build on current `sketch.js`.
+- Currently each circle has a single `weight` applied uniformly. Replace with per-segment strokeWeight driven by noise — the stroke should swell thick and thin around each ring.
+- Read RingScatterElement constructor and draw() before editing.
+
+### Changes
+
+#### 1. Constructor — replace `weight` with `minWeight`, `maxWeight`, `strokeNoiseOffset`
+
+In the `this.circles.push({...})` block, replace:
+```js
+weight: 1 + fxrand() * 4,                  // 1–5px stroke
+```
+With:
+```js
+minWeight: 0.5 + fxrand() * 2,             // 0.5–2.5px (thin end)
+maxWeight: 3 + fxrand() * 10,              // 3–13px (thick end)
+strokeNoiseOffset: fxrand() * 999,          // unique noise seed for stroke variation
+```
+
+Per-circle fxrand() count increases from 6 to 8. Total constructor: 6 + count * 8.
+
+#### 2. draw() — replace beginShape/vertex/endShape with per-segment line calls
+
+Replace the inner circle rendering block:
+```js
+g.strokeWeight(c.weight);
+g.beginShape();
+for (let s = 0; s <= 32; s++) {
+    const angle = (s / 32) * TWO_PI;
+    const cosA = Math.cos(angle);
+    const sinA = Math.sin(angle);
+    const wobble = c.noiseAmount * (noise(cosA * 2 + c.noiseOffset, sinA * 2) - 0.5) * 2;
+    g.vertex(c.cx + cosA * (c.radius + wobble), c.cy + sinA * (c.radius + wobble));
+}
+g.endShape(CLOSE);
+```
+With:
+```js
+// Precompute all 32 vertices with shape wobble
+const pts = [];
+for (let s = 0; s < 32; s++) {
+    const angle = (s / 32) * TWO_PI;
+    const cosA = Math.cos(angle);
+    const sinA = Math.sin(angle);
+    const wobble = c.noiseAmount * (noise(cosA * 2 + c.noiseOffset, sinA * 2) - 0.5) * 2;
+    pts.push([c.cx + cosA * (c.radius + wobble), c.cy + sinA * (c.radius + wobble)]);
+}
+// Draw 32 segments with per-segment stroke weight from noise
+for (let s = 0; s < 32; s++) {
+    const wt = noise(s * 0.15 + c.strokeNoiseOffset);
+    g.strokeWeight(c.minWeight + (c.maxWeight - c.minWeight) * wt);
+    const next = (s + 1) % 32;
+    g.line(pts[s][0], pts[s][1], pts[next][0], pts[next][1]);
+}
+```
+
+### Flags
+- draw() remains zero fxrand() calls — noise() only.
+- `s * 0.15` steps through noise space at a rate that produces ~4–5 thick/thin cycles per ring — painterly, not too regular.
+- cosA/sinA are local to the vertex precomputation loop; no need to cache across both loops.
+- No changes to roll range, switch, or any other class.
+
+### Definition of done
+- Each circle uses minWeight, maxWeight, strokeNoiseOffset instead of weight
+- draw() precomputes pts array then draws g.line() segments with per-segment strokeWeight
+- draw() fxrand() count remains 0
+- Write `REVIEW-REQUEST.md` when done
+
+---
+
+## Step 20 — Cell-relative stroke weight for TopoContourElement and RingScatterElement
+
+### Context
+- Step 19 committed. Build on current `sketch.js`.
+- Both classes currently use fixed pixel ranges for stroke weight. Scale them to cell size (matching GridLineElement: up to cellW/2).
+- Read exact lines for both classes before editing.
+
+### Changes
+
+#### TopoContourElement constructor
+
+Add before the minStrokeWeight line:
+```js
+const cellW = grid.cells[0].w;
+```
+
+Replace:
+```js
+this.minStrokeWeight = 1 + Math.floor(fxrand() * 3);
+this.maxStrokeWeight = this.minStrokeWeight + 1 + Math.floor(fxrand() * 5);
+```
+With:
+```js
+this.minStrokeWeight = 1;
+this.maxStrokeWeight = 1 + Math.floor(fxrand() * Math.floor(cellW / 2));
+```
+
+Net fxrand change: −1 (was 2, now 1). Total constructor fxrand: 14.
+
+#### RingScatterElement constructor
+
+After the existing area pixel bounds block, `const minDim = Math.min(areaW, areaH)` is already there. Add on the next line:
+```js
+const cellW = grid.cells[0].w;
+```
+
+In the circle push block, replace:
+```js
+minWeight: 0.5 + fxrand() * 2,             // 0.5–2.5px (thin end)
+maxWeight: 3 + fxrand() * 10,              // 3–13px (thick end)
+```
+With:
+```js
+minWeight: 1,                               // 1px (thin end, fixed)
+maxWeight: 1 + fxrand() * Math.floor(cellW / 2), // up to cellW/2 (thick end)
+```
+
+Net fxrand change per circle: −1 (was 2 for weights, now 1). Total constructor: 6 + count * 7.
+
+### Flags
+- `grid.cells[0].w` is safe — grid always has ≥ 4 cols and ≥ 1 row at instantiation time.
+- No changes to draw() in either class.
+- No changes to roll range, switch, or any other class.
+
+### Definition of done
+- TopoContourElement minStrokeWeight fixed at 1; maxStrokeWeight scales to cellW/2
+- RingScatterElement per-circle minWeight fixed at 1; maxWeight scales to cellW/2
+- Constructor fxrand counts updated in comments
+- Write `REVIEW-REQUEST.md` when done
+
+---
+
+## Step 21 — ZigzagMountainElement: layered triangular peak silhouettes
+
+### Context
+- Step 20 committed. Build on current `sketch.js`.
+- New element class. Filled silhouette layers of triangular mountain peaks contained within a selected grid area, drawn back-to-front.
+
+### Class: ZigzagMountainElement
+
+**Constructor params:** `(activePalette, pgW, pgH, grid)`
+
+**fxrand() sequence (constructor only, draw() = 0):**
+- #1: color index into activePalette → parse hex to `{r, g, b}`
+- #2–#5: grid area selection — same pattern as TopoContourElement/RingScatterElement:
+  - #2: topLeft col index (0 → cols-1)
+  - #3: topLeft row index (0 → rows-1)
+  - #4: width in cells (1 → cols - topLeftCol)
+  - #5: height in cells (1 → rows - topLeftRow)
+  - Compute pixel bounds: `areaX, areaY, areaW, areaH` from grid cells
+- #6: layerCount — `2 + Math.floor(fxrand() * 3)` → 2–4 layers
+- Per layer (4 fxrand each, back to front):
+  - #A: peakCount — `3 + Math.floor(fxrand() * 8)` → 3–10 peaks per layer
+  - #B: baseHeight — fraction of areaH: `0.2 + fxrand() * 0.6` → layer fills 20%–80% of area height
+  - #C: heightVariance — `0.1 + fxrand() * 0.4` → peak-to-peak height swing as fraction of baseHeight
+  - #D: noiseOffset — `fxrand() * 999` → unique Perlin seed per layer
+- Total fxrand: 6 + layerCount * 4
+
+**Store on `this`:**
+- `this.r, this.g, this.b` (color)
+- `this.areaX, this.areaY, this.areaW, this.areaH`
+- `this.layers` — array of `{peakCount, baseHeight, heightVariance, noiseOffset}` objects (back to front order — largest baseHeight first so back layers are tallest)
+
+**Sort layers after building:** sort `this.layers` by `baseHeight` descending so tallest (background) layers draw first.
+
+### draw(g) method
+
+- `g.noStroke()` — pure filled silhouettes, no outline
+- For each layer in `this.layers`:
+  - Set `g.fill(this.r, this.g, this.b, alpha)` — alpha: back layers more transparent (lerp 120→220 based on layer index)
+  - Compute peak Y positions: for each peak `i` in 0..peakCount-1:
+    - `x = this.areaX + (i / (peakCount - 1)) * this.areaW`
+    - `peakH = layer.baseHeight * this.areaH`
+    - `wobble = noise(i * 0.3 + layer.noiseOffset) * layer.heightVariance * peakH`
+    - `y = (this.areaY + this.areaH) - peakH - wobble` (peaks hang down from top of peak band)
+  - Build polygon: `g.beginShape()` → vertex at each peak point → add valley vertices between peaks at `y + peakH * 0.4` → close bottom edge with two corners at `(areaX, areaY+areaH)` and `(areaX+areaW, areaY+areaH)` → `g.endShape(CLOSE)`
+  - Valley x positions: midpoint between adjacent peaks
+
+### Roll integration
+- Extend roll range from `fxrand() * 5` to `fxrand() * 6`
+- Add `case 6:` to the switch — instantiate `new ZigzagMountainElement(activePalette, pgW, pgH, grid)`
+
+### Placement in sketch.js
+- Add `ZigzagMountainElement` class after `RingScatterElement` (before the `measureCoverage` function or wherever RingScatterElement ends)
+- Update switch roll range line only — no other changes to the while loop
+
+### Flags
+- Valley depth: valleys sit at `peakH * 0.4` below the peak baseline — this produces a clean triangular silhouette without needing separate valley fxrand calls
+- `g.noStroke()` — no outline; Chromatic Drift uses stroke-based elements elsewhere; filled silhouettes create a contrasting register
+- Alpha transparency on back layers creates a sense of depth/recession using only the one palette color
+- `peakCount - 1` denominator: guard with `Math.max(1, peakCount - 1)` to avoid divide-by-zero if peakCount = 1
+
+### Definition of done
+- `ZigzagMountainElement` class present after `RingScatterElement`
+- Constructor stores all layer data; draw() consumes zero fxrand()
+- Roll range updated to 6; case 6 dispatches ZigzagMountainElement
+- Constructor fxrand count commented: `6 + layerCount * 4`
+- Write `REVIEW-REQUEST.md` when done
+
+### Builder Plan
+
+**What is being built:**
+- New class `ZigzagMountainElement` inserted after `RingScatterElement` in `sketch.js`
+- Roll range line changed from `fxrand() * 5` to `fxrand() * 6`; `case 6:` added to switch
+
+**Key implementation decisions:**
+- Constructor: grid area selection via 4 fxrand calls (same pattern as TopoContourElement); then layerCount fxrand, then per-layer loop building `this.layers[]`; sort by baseHeight descending after loop
+- draw(): alpha lerp formula: `Math.round(120 + (layerIdx / Math.max(1, this.layers.length - 1)) * 100)` where layerIdx 0 = back (120) → last = front (220)
+- Polygon: `beginShape()` → bottom-left corner → alternate peak/valley vertices across width → bottom-right corner → `endShape(CLOSE)`
+- Valley y = `(this.areaY + this.areaH) - layer.baseHeight * this.areaH * 0.6` (fixed per layer, not per-peak, keeps valleys consistent)
+- Valley x = midpoint between adjacent peak x positions
+- Peak y uses noise wobble from brief; valley y is fixed (no wobble on valleys — keeps silhouette readable)
+- `Math.max(1, peakCount - 1)` guard on denominator
+
+**No uncertainties.**

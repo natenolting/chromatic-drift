@@ -7,8 +7,8 @@ Last updated: 2026-04-03
 
 ## Active Step
 
-**Step 23 — Next element type (TBD)**
-Steps 1–22 complete and committed. Ready for next direction from Project Owner.
+**Step 24 — Next element type (TBD)**
+Steps 1–23 complete and committed. Ready for next direction from Project Owner.
 
 ---
 
@@ -16,7 +16,7 @@ Steps 1–22 complete and committed. Ready for next direction from Project Owner
 
 - Scaffold: `index.html`, `sketch.js`, `style.css`, `fxhash.min.js` in place
 - Grid system: `Cell` and `Grid` classes in `sketch.js`
-- Steps 2–22 complete:
+- Steps 2–23 complete:
   - `preload()` loads `1000.json` and `palette-names.json`
   - `ColorField` paints flat palette color to `pg`
   - `elementsCanvas` transparent, receives textural elements
@@ -26,8 +26,9 @@ Steps 1–22 complete and committed. Ready for next direction from Project Owner
   - `TopoContourElement`: wobbly rings sized to grid area, per-ring stroke weight
   - `RingScatterElement`: 5–25 organic circles per area, per-segment calligraphic stroke weight
   - `ZigzagMountainElement`: 2–4 layered filled silhouette mountain ranges, noise-wobbled peaks, alpha depth recession
-  - `HatchBandElement`: dense parallel wavy horizontal lines, per-line noise stroke weight, cell-relative spacing (Step 22)
-  - Roll-based element selection: while loop up to 50 iterations, roll 1–7
+  - `HatchBandElement`: dense parallel wavy horizontal lines, per-line noise stroke weight, cell-relative spacing
+  - `StippleFieldElement`: 100–500 filled dots of 1–cellW/8 radius scattered across a grid area (Step 23)
+  - Roll-based element selection: while loop up to 50 iterations, roll 1–8
   - Palette bar at bottom of elementsCanvas for visual debugging
   - `grid` instantiated in `draw()` — cols 4–53 (fxrand), rows derived for square cells
 
@@ -40,8 +41,7 @@ Steps 1–22 complete and committed. Ready for next direction from Project Owner
 - Palette: index via `fxrand()` from `1000.json`, name from `palette-names.json`
 - Grid: cols 4–53 (fxrand), rows = `Math.round(cols * pgH / pgW)` for square cells
 - Stroke weight ceiling: `Math.floor(cellW / 2)` for all stroke-based elements
-- ZigzagMountainElement: filled silhouettes (noStroke), alpha 120→220 back-to-front
-- HatchBandElement: lineCount cap not applied — single-frame 4K render; performance acceptable
+- StippleFieldElement: area vars kept constructor-local (not stored on `this`); draw() needs only `this.dots[]`
 - fxrand() order: isPortrait(1) → paletteIndex(2) → random color index(3) → ColorField.coverage(4) → cols(5) → expandCount(6) → GrainElement constructor(7–8) → GridLineElement constructor(9) → while loop(10+)
 
 ## Known Gaps

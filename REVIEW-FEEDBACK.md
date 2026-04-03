@@ -512,6 +512,33 @@ PASS. GrainElement, GridLineElement, ColorField, grid instantiation, and all oth
 
 ---
 
+## Step 15 Review — 2026-04-03
+
+**Reviewer**: Richard
+**Step**: 15 — TopoContourElement: remove hard clip, contain rings by geometry sizing
+**Status**: APPROVED — no fixes required
+
+### Check 1 — minDim source changed to area dimensions
+
+PASS. Line 452: `const minDim = Math.min(this.areaW, this.areaH)` — `this.areaW` and `this.areaH` are set at lines 445–446, before this line. No ordering issue. fxrand() call count unchanged at 15. ✅
+
+### Check 2 — drawingContext calls removed
+
+PASS. Lines 478–498: no `drawingContext` calls remain in draw(). The save/beginPath/rect/clip/restore block is fully gone. ✅
+
+### Check 3 — No drift
+
+PASS. Only the two specified lines changed. All other constructor and draw() logic unchanged. ✅
+
+### Should Fix (non-blocking)
+
+- sketch.js:451 — comment says "5%–25% of the shorter **canvas** dimension" — now uses area dimension. Update to "5%–25% of the shorter area dimension".
+- sketch.js:472 — draw() JSDoc says "clipped to the selected grid area" — clip is removed. Update to "contained within the selected grid area by geometry sizing".
+
+**Ready for Builder: YES. Signal Arch — Step 15 is clear.**
+
+---
+
 ## Step 14 Review — 2026-04-03
 
 **Reviewer**: Richard

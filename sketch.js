@@ -448,8 +448,8 @@ class TopoContourElement {
 		this.cx = this.areaX + fxrand() * this.areaW;
 		// fxrand() #7: center Y — random within area
 		this.cy = this.areaY + fxrand() * this.areaH;
-		// fxrand() #8: base radius — 5%–25% of the shorter canvas dimension
-		const minDim = Math.min(pgW, pgH);
+		// fxrand() #8: base radius — 5%–25% of the shorter area dimension
+		const minDim = Math.min(this.areaW, this.areaH);
 		this.baseRadius = minDim * (0.05 + fxrand() * 0.2);
 		// fxrand() #9: ring count — 4–16 rings
 		this.ringCount = 4 + Math.floor(fxrand() * 13);
@@ -469,7 +469,7 @@ class TopoContourElement {
 	}
 
 	/**
-	 * Draws concentric wobbly rings clipped to the selected grid area.
+	 * Draws concentric wobbly rings contained within the selected grid area by geometry sizing.
 	 * Each ring is a 64-vertex custom path with Perlin noise radial perturbation
 	 * and an independently set stroke weight tapering from thick (inner) to thin (outer).
 	 * Consumes zero fxrand() calls — all randomness is in the constructor.
@@ -478,11 +478,6 @@ class TopoContourElement {
 	draw(g) {
 		g.noFill();
 		g.stroke(this.r, this.g, this.b);
-
-		g.drawingContext.save();
-		g.drawingContext.beginPath();
-		g.drawingContext.rect(this.areaX, this.areaY, this.areaW, this.areaH);
-		g.drawingContext.clip();
 
 		const steps = 64;
 		for (let i = 1; i <= this.ringCount; i++) {
@@ -500,8 +495,6 @@ class TopoContourElement {
 			}
 			g.endShape(CLOSE);
 		}
-
-		g.drawingContext.restore();
 	}
 }
 

@@ -22,6 +22,7 @@ Tracks completed steps, deploys, and known gaps.
 | 12 | TopoContourElement: concentric oval contour lines | ✅ Complete | 2026-04-03 |
 | 13 | Perlin noise perturbation for WaveElement, TopoContourElement, GridLineElement | ✅ Complete | 2026-04-03 |
 | 14 | TopoContourElement: grid area containment + per-ring stroke weight variation | ✅ Complete | 2026-04-03 |
+| 15 | TopoContourElement: remove hard clip, contain rings by geometry sizing | ✅ Complete | 2026-04-03 |
 
 ---
 

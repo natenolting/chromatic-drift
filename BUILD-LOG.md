@@ -14,13 +14,15 @@ Tracks completed steps, deploys, and known gaps.
 | 4 | Grid instantiation | ✅ Complete | 2026-04-02 |
 | 5 | Palette expansion via suggestColor | ✅ Complete | 2026-04-02 |
 | 6 | GrainElement: first textural element | ✅ Complete | 2026-04-03 |
+| 7 | GridLineElement: grid-based line texture | ✅ Complete | 2026-04-03 |
 
 ---
 
 ## Known Gaps
 
-- Additional element types beyond GrainElement not yet defined
-- Element selection logic (multiple element types, weights) not yet built
+- Additional element types beyond GrainElement and GridLineElement not yet defined
+- Element weighting / selection logic not yet formalized
+- `if (element)` guard in while loop is dead code (all slots non-null) — harmless, cleanup deferred
 - Palette trait breakpoints not decided
 - Vignette pass undecided
 
@@ -97,3 +99,4 @@ Applied four Must Fix items from Richard's review:
 | Step | Commit | Date |
 |------|--------|------|
 | 1 | 9083c51 (initial commit, scaffold + grid) | 2026-04-02 |
+| 6 | c613201 | 2026-04-03 |

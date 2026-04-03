@@ -307,3 +307,62 @@ PASS. No features, classes, variables, or behaviors added beyond Step 6 scope. `
 `if (element)` guard at line 353 is now permanently true since all elements slots hold the `grain` instance. The guard was present in the user's while-loop change and is outside Builder's scope here. Flag for future cleanup when the elements array design stabilizes.
 
 **Ready for Builder: YES. Signal Arch — Step 6 is clear.**
+
+---
+
+## Step 7 Review — 2026-04-03
+
+**Reviewer**: Richard
+**Step**: 7 — GridLineElement: grid-based line texture
+**Status**: APPROVED — no fixes required
+
+### Check 1 — Constructor: fxrand() count and range
+
+PASS. `this.lineWeight = 2 + Math.floor(fxrand() * 7)` → range 2–8 inclusive. Exactly 1 fxrand() call in constructor. ✅
+
+### Check 2 — draw(): fxrand() count
+
+PASS. Exactly 5 fxrand() calls per invocation, in spec order:
+1. Line 275: color index
+2. Line 284: startCol
+3. Line 285: startRow
+4. Line 286: areaW
+5. Line 287: areaH
+
+No additional fxrand() calls elsewhere in draw(). ✅
+
+### Check 3 — Area bounds correctness
+
+PASS. Full analysis:
+- `startCol` ∈ [0, colCount−1] — `Math.floor(fxrand() * colCount)` ✅
+- `startRow` ∈ [0, rowCount−1] ✅
+- `colCount − startCol` ≥ 1 always (startCol ≤ colCount−1), so `areaW` ≥ 1 ✅
+- `rowCount − startRow` ≥ 1 always, so `areaH` ≥ 1 ✅
+- `endCol = startCol + areaW − 1` ≤ colCount−1 (areaW ≤ colCount − startCol) ✅
+- `endRow = startRow + areaH − 1` ≤ rowCount−1 ✅
+
+`cellAt()` is never called with an out-of-bounds index. Grid cols is always ≥ 4 and rows ≥ 1 given current instantiation constraints.
+
+### Check 4 — Line drawing geometry
+
+PASS.
+- Horizontal line: x spans `leftCell.x` → `rightCell.x + rightCell.w` (full width of selected columns). Y at `leftCell.y + leftCell.h / 2` (row center). ✅
+- Vertical line: y spans `topCell.y` → `bottomCell.y + bottomCell.h` (full height of selected rows). X at `topCell.x + topCell.w / 2` (col center). ✅
+
+### Check 5 — Graphics state (fill/stroke cross-contamination)
+
+PASS. `g.noFill()` called at line 293 before any line drawing — clears fill state set by GrainElement. `GrainElement.draw()` calls `g.noStroke()` at its start — clears stroke state set by GridLineElement. No state bleed between element types. ✅
+
+### Check 6 — elements array and instantiation order
+
+PASS. Lines 410–415: grain instantiated first (calls 7–8), gridLines second (call 9), then `[grain, gridLines, grain]`. Order matches brief. 2-in-3 grain / 1-in-3 gridLines probability is intentional. ✅
+
+### Check 7 — No Math.random(), no globals mutated, no debug logging
+
+PASS. Full scan confirms zero `Math.random()` calls, zero `console.log` calls, no globals written inside either class. ✅
+
+### Check 8 — No drift
+
+PASS. GrainElement, Grid, Cell, ColorField, measureCoverage, preload, setup, windowResized, keyPressed all untouched. No features beyond brief. ✅
+
+**Ready for Builder: YES. Signal Arch — Step 7 is clear.**

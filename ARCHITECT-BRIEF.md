@@ -404,3 +404,104 @@ Update the inline comments in `draw()` to reflect the current order:
 - fxrand() call order comments updated
 - Browser renders a solid color background covered in scattered grain rects from the palette
 - Write `REVIEW-REQUEST.md` when done
+
+---
+
+## Step 7 — GridLineElement: grid-based line texture
+
+### Context
+- Step 6 complete and committed. Build on current `sketch.js`.
+- `grid` is a module-level variable, instantiated in `draw()` before elements. It is a `Grid` instance with `cols`, `rows`, `cells[]`, and `cellAt(col, row)` method.
+- Each `Cell` has: `x`, `y`, `w`, `h`, `col`, `row`.
+- `activePalette` is a local in `draw()`, passed into element constructors.
+- `GrainElement` is already in place. `GridLineElement` is a second element type added to the same `elements` array.
+
+### What to build
+
+**1. `GridLineElement` class — add below `GrainElement`, above `measureCoverage`**
+
+```js
+class GridLineElement {
+    constructor(grid, activePalette) {
+        this.grid = grid;
+        this.palette = activePalette;
+        this.lineWeight = 2 + Math.floor(fxrand() * 7); // 2–8px
+    }
+
+    draw(g) {
+        // Pick one color for all lines in this call
+        const hex = this.palette[Math.floor(fxrand() * this.palette.length)];
+        const sh = hex.replace('#', '');
+        const sr = parseInt(sh.substring(0, 2), 16);
+        const sg = parseInt(sh.substring(2, 4), 16);
+        const sb = parseInt(sh.substring(4, 6), 16);
+
+        // Pick a random rectangular area of the grid (in cell units)
+        const colCount = this.grid.cols;
+        const rowCount = this.grid.rows;
+        const startCol = Math.floor(fxrand() * colCount);
+        const startRow = Math.floor(fxrand() * rowCount);
+        const areaW = 1 + Math.floor(fxrand() * (colCount - startCol)); // at least 1 col
+        const areaH = 1 + Math.floor(fxrand() * (rowCount - startRow)); // at least 1 row
+        const endCol = startCol + areaW - 1;
+        const endRow = startRow + areaH - 1;
+
+        g.stroke(sr, sg, sb);
+        g.strokeWeight(this.lineWeight);
+        g.noFill();
+
+        // Horizontal lines: one per row in area, at each row's center Y
+        for (let row = startRow; row <= endRow; row++) {
+            const leftCell  = this.grid.cellAt(startCol, row);
+            const rightCell = this.grid.cellAt(endCol,   row);
+            const y = leftCell.y + leftCell.h / 2;
+            g.line(leftCell.x, y, rightCell.x + rightCell.w, y);
+        }
+
+        // Vertical lines: one per col in area, at each col's center X
+        for (let col = startCol; col <= endCol; col++) {
+            const topCell    = this.grid.cellAt(col, startRow);
+            const bottomCell = this.grid.cellAt(col, endRow);
+            const x = topCell.x + topCell.w / 2;
+            g.line(x, topCell.y, x, bottomCell.y + bottomCell.h);
+        }
+    }
+}
+```
+
+**2. Instantiate `GridLineElement` in `draw()` and update `elements` array**
+
+Replace the existing `const elements = [grain, grain, grain];` line with:
+
+```js
+// fxrand() call 9: GridLineElement constructor (lineWeight)
+const gridLines = new GridLineElement(grid, activePalette);
+const elements = [grain, gridLines, grain];
+```
+
+Flag: `[grain, gridLines, grain]` gives grain a 2-in-3 probability and gridLines 1-in-3. This is intentional.
+
+**3. Update fxrand() call order comment above the elements block**
+
+Replace the existing `// fxrand() calls 7–8` comment block with:
+
+```js
+// fxrand() calls 7–8: GrainElement constructor (grainSize, density)
+// fxrand() call 9: GridLineElement constructor (lineWeight)
+// fxrand() calls 10+: while loop (element selection + per-element draw calls)
+```
+
+### Constraints
+- `fxrand()` only — no `Math.random()` anywhere in `GridLineElement`
+- Constructor: exactly 1 `fxrand()` call (`lineWeight`)
+- `draw()`: exactly 5 `fxrand()` calls per invocation — color index, startCol, startRow, areaW, areaH — in that order
+- `g.noFill()` must be called before drawing lines (GrainElement sets fill state on the buffer)
+- Do not touch `GrainElement`, `Grid`, `Cell`, `ColorField`, `measureCoverage`, `preload`, `setup`, `windowResized`, or `keyPressed`
+- Do not change the while loop structure
+
+### Definition of done
+- `GridLineElement` class added below `GrainElement`, above `measureCoverage`
+- `gridLines` instantiated in `draw()` after `grain`; `elements` array is `[grain, gridLines, grain]`
+- fxrand() call order comment updated
+- Browser renders grain texture with grid line overlays in random areas
+- Write `REVIEW-REQUEST.md` when done

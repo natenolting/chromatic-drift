@@ -247,6 +247,71 @@ class GrainElement {
 
 // ──────────────────────────────────────────────────────────────────────────────
 
+// ─── GridLineElement ──────────────────────────────────────────────────────────
+
+/**
+ * Textural element that draws horizontal and vertical lines through cell centers
+ * within a randomly selected rectangular area of the grid. All lines in one
+ * draw() call share a single color chosen at draw time.
+ */
+class GridLineElement {
+	/**
+	 * @param {Grid} grid - The instantiated grid (module-level var).
+	 * @param {string[]} activePalette - Array of hex color strings (expanded palette).
+	 */
+	constructor(grid, activePalette) {
+		this.grid = grid;
+		this.palette = activePalette;
+		this.lineWeight = 2 + Math.floor(fxrand() * 7); // 2–8px
+	}
+
+	/**
+	 * Draws grid lines through cell centers in a random area of the grid.
+	 * Consumes exactly 5 fxrand() calls: color index, startCol, startRow, areaW, areaH.
+	 * @param {p5.Graphics} g - The graphics buffer to draw onto (elementsCanvas).
+	 */
+	draw(g) {
+		// fxrand() #1 of 5: pick one color for all lines in this call
+		const hex = this.palette[Math.floor(fxrand() * this.palette.length)];
+		const sh = hex.replace("#", "");
+		const sr = parseInt(sh.substring(0, 2), 16);
+		const sg = parseInt(sh.substring(2, 4), 16);
+		const sb = parseInt(sh.substring(4, 6), 16);
+
+		// fxrand() #2–5 of 5: random rectangular area of the grid (in cell units)
+		const colCount = this.grid.cols;
+		const rowCount = this.grid.rows;
+		const startCol = Math.floor(fxrand() * colCount);
+		const startRow = Math.floor(fxrand() * rowCount);
+		const areaW = 1 + Math.floor(fxrand() * (colCount - startCol)); // at least 1 col
+		const areaH = 1 + Math.floor(fxrand() * (rowCount - startRow)); // at least 1 row
+		const endCol = startCol + areaW - 1;
+		const endRow = startRow + areaH - 1;
+
+		g.stroke(sr, sg, sb);
+		g.strokeWeight(this.lineWeight);
+		g.noFill();
+
+		// Horizontal lines: one per row in area, at each row's center Y
+		for (let row = startRow; row <= endRow; row++) {
+			const leftCell = this.grid.cellAt(startCol, row);
+			const rightCell = this.grid.cellAt(endCol, row);
+			const y = leftCell.y + leftCell.h / 2;
+			g.line(leftCell.x, y, rightCell.x + rightCell.w, y);
+		}
+
+		// Vertical lines: one per col in area, at each col's center X
+		for (let col = startCol; col <= endCol; col++) {
+			const topCell = this.grid.cellAt(col, startRow);
+			const bottomCell = this.grid.cellAt(col, endRow);
+			const x = topCell.x + topCell.w / 2;
+			g.line(x, topCell.y, x, bottomCell.y + bottomCell.h);
+		}
+	}
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+
 /**
  * Measures the fraction of non-transparent pixels in a p5 graphics buffer.
  * Sample every 8th pixel in both axes for performance.
@@ -344,7 +409,10 @@ function draw() {
 
 		// fxrand() calls 7–8: GrainElement constructor (grainSize, density)
 		const grain = new GrainElement(activePalette, pgW, pgH);
-		const elements = [grain, grain, grain];
+		// fxrand() call 9: GridLineElement constructor (lineWeight)
+		const gridLines = new GridLineElement(grid, activePalette);
+		// fxrand() calls 10+: while loop (element selection + per-element draw calls)
+		const elements = [grain, gridLines, grain];
 
 		const MAX_ELEMENT_DRAWS = 50;
 		let drawCount = 0;

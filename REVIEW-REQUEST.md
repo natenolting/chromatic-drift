@@ -1,24 +1,20 @@
-# Review Request — Step 6
+# Review Request — Step 7
 Date: 2026-04-03
 Ready for Review: YES
 
 ## Step
-Step 6 — GrainElement: first textural element
+Step 7 — GridLineElement: grid-based line texture
 
 ## Files Changed
 
-- `sketch.js` — lines ~202–250 (GrainElement class, inserted between ColorField and measureCoverage)
-- `sketch.js` — draw() fxrand() call order comments updated (calls 3–8 renumbered)
-- `sketch.js` — cols comment corrected from "4–16" to "4–53 inclusive"
-- `sketch.js` — null elements array replaced with GrainElement instantiation (draw() ~line 342)
-- `sketch.js` — two console.log calls removed (were at ~lines 357–361)
+- `sketch.js` — lines ~248–315 (GridLineElement class, inserted below GrainElement, above measureCoverage)
+- `sketch.js` — draw() elements block (~line 410): gridLines instantiation added, elements array updated to `[grain, gridLines, grain]`, fxrand() call order comment updated
 
 ## Changes
 
-1. **GrainElement class added** — scatters `density` (30–80) small colored rects per `draw()` call at random positions using fxrand(); colors drawn from activePalette; grainSize 2–6px set in constructor via fxrand()
-2. **elements array populated** — `const grain = new GrainElement(activePalette, pgW, pgH)` instantiated after expandCount; all three slots set to the same instance (stateless draw makes this safe)
-3. **console.logs removed** — both `console.log(Palette:...)` and `console.log(grid)` removed per brief
-4. **fxrand() comments updated** — call order renumbered 3–8 to reflect user's added call 3 (random color index) and GrainElement constructor calls 7–8
+1. **GridLineElement class added** — draws horizontal lines at each row's center Y and vertical lines at each col's center X within a randomly selected rectangular area of the grid; one color from activePalette chosen per draw() call; lineWeight 2–8px set in constructor
+2. **elements array updated** — `[grain, gridLines, grain]` gives grain 2-in-3 probability and gridLines 1-in-3 per while loop iteration
+3. **fxrand() call order comment updated** — call 9 (GridLineElement constructor) and calls 10+ (while loop) documented
 
 ## fxrand() Call Order (cumulative)
 
@@ -26,14 +22,15 @@ Step 6 — GrainElement: first textural element
 |--------|----------|------------|
 | 1 | setup() | `isPortrait = fxrand() < 0.25` |
 | 2 | setup() | `paletteIndex = Math.floor(fxrand() * 1000)` |
-| 3 | draw() | random color index: `fxrand() * palette.length` |
-| 4 | draw() | `ColorField` constructor — coverage |
-| 5 | draw() | `cols = 4 + Math.floor(fxrand() * 50)` |
-| 6 | draw() | `expandCount = 1 + Math.floor(fxrand() * 3)` |
-| 7 | draw() | `GrainElement` constructor — grainSize |
-| 8 | draw() | `GrainElement` constructor — density |
-| 9+ | draw() while loop | element selection + grain positions/colors per draw() |
+| 3 | draw() | random color index for ColorField |
+| 4 | draw() | ColorField constructor — coverage |
+| 5 | draw() | cols |
+| 6 | draw() | expandCount |
+| 7 | draw() | GrainElement constructor — grainSize |
+| 8 | draw() | GrainElement constructor — density |
+| 9 | draw() | GridLineElement constructor — lineWeight |
+| 10+ | while loop | element selection + 5 calls per GridLineElement.draw() / 3N calls per GrainElement.draw() |
 
 ## Open Questions
 
-None. The brief was unambiguous.
+None.

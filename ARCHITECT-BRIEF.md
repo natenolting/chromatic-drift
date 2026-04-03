@@ -1597,3 +1597,78 @@ Net fxrand change per circle: −1 (was 2 for weights, now 1). Total constructor
 - `Math.max(1, peakCount - 1)` guard on denominator
 
 **No uncertainties.**
+
+---
+
+## Step 22 — HatchBandElement: horizontal bands of dense parallel wavy lines
+
+### Context
+- Step 21 committed. Build on current `sketch.js`.
+- New element class. Dense parallel horizontal lines filling a selected grid area, each line slightly wavy via Perlin noise. Pure stroke, no fill — different visual register from all existing filled/ring elements.
+
+### Class: HatchBandElement
+
+**Constructor params:** `(activePalette, pgW, pgH, grid)`
+
+**fxrand() sequence (constructor only, draw() = 0):**
+- #1: color index → parse hex to `{r, g, b}` (same pattern as all other elements)
+- #2–#5: grid area selection — same 4-call pattern as ZigzagMountainElement/RingScatterElement:
+  - startCol, startRow, cellsW, cellsH → compute `areaX, areaY, areaW, areaH`
+- #6: lineSpacing — `Math.max(2, Math.floor(fxrand() * Math.floor(grid.cells[0].h / 4)))` — scales to cell height; range: 2 to cellH/4 px
+- #7: noiseAmount — pixels of vertical wobble per vertex: `2 + fxrand() * Math.floor(grid.cells[0].h / 8)`
+- #8: noiseOffset — `fxrand() * 999` — unique Perlin position per instance
+- #9: maxWeight — `1 + Math.floor(fxrand() * Math.floor(grid.cells[0].w / 2))` — cell-relative, matches other elements
+- #10: strokeNoiseOffset — `fxrand() * 999` — separate noise seed for per-line stroke variation
+
+**Store on `this`:** `r, g, b`, `areaX, areaY, areaW, areaH`, `lineSpacing`, `noiseAmount`, `noiseOffset`, `maxWeight`, `strokeNoiseOffset`
+
+**Total constructor fxrand: 10. draw() fxrand: 0.**
+
+### draw(g) method
+
+- `g.noFill()`
+- Compute `lineStep = Math.max(4, Math.floor(this.areaW / 80))` — vertex density along each line; no fxrand
+- Compute `lineCount = Math.floor(this.areaH / this.lineSpacing)`
+- For each line `li` in 0..lineCount-1:
+  - Compute per-line stroke weight: `wt = noise(li * 0.1 + this.strokeNoiseOffset)` → `g.strokeWeight(1 + (this.maxWeight - 1) * wt)`
+  - `g.stroke(this.r, this.g, this.b)`
+  - `baseY = this.areaY + li * this.lineSpacing`
+  - `g.beginShape()`
+  - For each vertex `x` stepping from `this.areaX` to `this.areaX + this.areaW` by `lineStep`:
+    - `wobble = (noise(x * 0.002 + this.noiseOffset + li * 0.07) - 0.5) * 2 * this.noiseAmount`
+    - `g.vertex(x, baseY + wobble)`
+  - Add final vertex at `(this.areaX + this.areaW, baseY + wobble_at_end)` — Flag: ensure last x = `this.areaX + this.areaW` exactly
+  - `g.endShape()`
+
+### Roll integration
+- Extend roll range from `fxrand() * 6` to `fxrand() * 7`
+- Add `case 7:` dispatching `new HatchBandElement(activePalette, pgW, pgH, grid)`
+
+### Placement in sketch.js
+- Add `HatchBandElement` class after `ZigzagMountainElement` (before the separator + `measureCoverage`)
+- Update roll range line and add case 7 only — no other changes to while loop
+
+### Flags
+- `(noise(...) - 0.5) * 2` centers wobble around 0 so lines stay on their baseline — do not use raw `noise()` which is always positive
+- `lineStep` computed in draw() from `this.areaW` — no fxrand; deterministic
+- Last vertex must land exactly at `this.areaX + this.areaW` (not at the last step increment) to avoid lines ending short of the area edge
+
+### Definition of done
+- `HatchBandElement` class present after `ZigzagMountainElement`
+- Constructor fxrand count: 10; draw() fxrand: 0
+- Roll range updated to 7; case 7 dispatches HatchBandElement
+- Constructor fxrand count commented: `10`
+- Write `REVIEW-REQUEST.md` when done
+
+### Builder Plan
+
+**What is being built:**
+- New class `HatchBandElement` inserted after `ZigzagMountainElement` in `sketch.js`
+- Roll range line changed from `fxrand() * 6` to `fxrand() * 7`; `case 7:` added to switch
+
+**Key implementation decisions:**
+- Constructor: 10 fxrand calls — color (#1), grid area (#2–#5), lineSpacing (#6), noiseAmount (#7), noiseOffset (#8), maxWeight (#9), strokeNoiseOffset (#10)
+- draw(): lineStep from `Math.max(4, Math.floor(this.areaW / 80))`; final vertex at exact `this.areaX + this.areaW`; wobble centered via `(noise(...) - 0.5) * 2`; per-line strokeWeight from noise lerp
+- Insertion point: after `ZigzagMountainElement` closing `}`, before the separator + measureCoverage
+
+**No uncertainties.**

@@ -678,6 +678,82 @@ class ZigzagMountainElement {
 // ──────────────────────────────────────────────────────────────────────────────
 
 /**
+ * HatchBandElement — dense parallel horizontal lines filling a selected grid area.
+ * Each line is slightly wavy via Perlin noise. Per-line stroke weight varies via noise.
+ * Consumes zero fxrand() in draw().
+ * Constructor fxrand() count: 10
+ */
+class HatchBandElement {
+	/**
+	 * @param {string[]} activePalette - Expanded palette of hex color strings.
+	 * @param {number} pgW - Width of the pg graphics buffer in pixels.
+	 * @param {number} pgH - Height of the pg graphics buffer in pixels.
+	 * @param {Grid} grid - The active grid instance.
+	 */
+	constructor(activePalette, pgW, pgH, grid) {
+		// fxrand() #1: color index
+		const hex = activePalette[Math.floor(fxrand() * activePalette.length)];
+		const sh = hex.replace('#', '');
+		this.r = parseInt(sh.substring(0, 2), 16);
+		this.g = parseInt(sh.substring(2, 4), 16);
+		this.b = parseInt(sh.substring(4, 6), 16);
+		// fxrand() #2–#5: grid area selection — same pattern as ZigzagMountainElement
+		const startCol = Math.floor(fxrand() * grid.cols);
+		const startRow = Math.floor(fxrand() * grid.rows);
+		const cellsW = 1 + Math.floor(fxrand() * (grid.cols - startCol));
+		const cellsH = 1 + Math.floor(fxrand() * (grid.rows - startRow));
+		const endCol = startCol + cellsW - 1;
+		const endRow = startRow + cellsH - 1;
+		const topLeft = grid.cellAt(startCol, startRow);
+		const bottomRight = grid.cellAt(endCol, endRow);
+		this.areaX = topLeft.x;
+		this.areaY = topLeft.y;
+		this.areaW = bottomRight.x + bottomRight.w - topLeft.x;
+		this.areaH = bottomRight.y + bottomRight.h - topLeft.y;
+		const cellH = grid.cells[0].h;
+		const cellW = grid.cells[0].w;
+		// fxrand() #6: line spacing — scales to cell height; 2 to cellH/4 px
+		this.lineSpacing = Math.max(2, Math.floor(fxrand() * Math.floor(cellH / 4)));
+		// fxrand() #7: noise amount — pixels of vertical wobble per vertex
+		this.noiseAmount = 2 + fxrand() * Math.floor(cellH / 8);
+		// fxrand() #8: noise offset — unique Perlin position per instance
+		this.noiseOffset = fxrand() * 999;
+		// fxrand() #9: max stroke weight — cell-relative ceiling matches other elements
+		this.maxWeight = 1 + Math.floor(fxrand() * Math.floor(cellW / 2));
+		// fxrand() #10: stroke noise offset — separate Perlin seed for per-line weight variation
+		this.strokeNoiseOffset = fxrand() * 999;
+	}
+
+	/**
+	 * Draws horizontal hatching lines across the selected grid area.
+	 * Consumes zero fxrand() calls — all randomness is in the constructor.
+	 * @param {p5.Graphics} g - The graphics buffer to draw onto (elementsCanvas).
+	 */
+	draw(g) {
+		g.noFill();
+		g.stroke(this.r, this.g, this.b);
+		const lineStep = Math.max(4, Math.floor(this.areaW / 80));
+		const lineCount = Math.floor(this.areaH / this.lineSpacing);
+		for (let li = 0; li < lineCount; li++) {
+			const wt = noise(li * 0.1 + this.strokeNoiseOffset);
+			g.strokeWeight(1 + (this.maxWeight - 1) * wt);
+			const baseY = this.areaY + li * this.lineSpacing;
+			g.beginShape();
+			for (let x = this.areaX; x < this.areaX + this.areaW; x += lineStep) {
+				const wobble = (noise(x * 0.002 + this.noiseOffset + li * 0.07) - 0.5) * 2 * this.noiseAmount;
+				g.vertex(x, baseY + wobble);
+			}
+			// Final vertex at exact right edge of area
+			const wobbleEnd = (noise((this.areaX + this.areaW) * 0.002 + this.noiseOffset + li * 0.07) - 0.5) * 2 * this.noiseAmount;
+			g.vertex(this.areaX + this.areaW, baseY + wobbleEnd);
+			g.endShape();
+		}
+	}
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+
+/**
  * Measures the fraction of non-transparent pixels in a p5 graphics buffer.
  * Sample every 8th pixel in both axes for performance.
  * Must be called after elements have been drawn to the target canvas.
@@ -795,7 +871,7 @@ function draw() {
 		) {
 			// Roll selects element type. Range: 1–<number of element types>.
 			// As more elements are added: increase roll range and add a new case.
-			const roll = 1 + Math.floor(fxrand() * 6); // 1, 2, 3, 4, 5, or 6
+			const roll = 1 + Math.floor(fxrand() * 7); // 1, 2, 3, 4, 5, 6, or 7
 			let element;
 			switch (roll) {
 				case 1:
@@ -815,6 +891,9 @@ function draw() {
 					break;
 				case 6:
 					element = new ZigzagMountainElement(activePalette, pgW, pgH, grid);
+					break;
+				case 7:
+					element = new HatchBandElement(activePalette, pgW, pgH, grid);
 					break;
 				default:
 					element = new GrainElement(activePalette, pgW, pgH);

@@ -29,6 +29,7 @@ Tracks completed steps, deploys, and known gaps.
 | 19 | RingScatterElement: per-segment stroke weight variation | ✅ Complete | 2026-04-03 |
 | 20 | Cell-relative stroke weight for TopoContourElement and RingScatterElement | ✅ Complete | 2026-04-03 |
 | 21 | ZigzagMountainElement: layered triangular peak silhouettes | ✅ Complete | 2026-04-03 |
+| 22 | HatchBandElement: horizontal bands of dense parallel wavy lines | ✅ Complete | 2026-04-03 |
 
 
 ---

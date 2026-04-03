@@ -1722,3 +1722,68 @@ Net fxrand change per circle: −1 (was 2 for weights, now 1). Total constructor
 - Insertion point: after `ZigzagMountainElement` closing `}`, before the separator + measureCoverage
 
 **No uncertainties.**
+
+---
+
+## Step 24 — SpiralCoilElement: tightly-wound outward spiral with calligraphic stroke weight
+
+### Context
+- Step 23 committed. Build on current `sketch.js`.
+- New element class. An Archimedean spiral radiating from a center point within a selected grid area. Per-segment stroke weight variation via noise — same calligraphic technique as RingScatterElement. No fill.
+
+### Class: SpiralCoilElement
+
+**Constructor params:** `(activePalette, pgW, pgH, grid)`
+
+**fxrand() sequence (constructor only, draw() = 0):**
+- #1: color index → parse hex to `{r, g, b}`
+- #2–#5: grid area selection — same 4-call pattern as all recent elements
+- #6: cx — `areaX + fxrand() * areaW` — center x within area
+- #7: cy — `areaY + fxrand() * areaH` — center y within area
+- #8: turns — `3 + Math.floor(fxrand() * 6)` → 3–8 full rotations
+- #9: maxRadius — `Math.min(areaW, areaH) * (0.1 + fxrand() * 0.4)` → 10%–50% of min area dimension
+- #10: noiseAmount — `maxRadius * (0.01 + fxrand() * 0.05)` → 1%–6% of maxRadius for radial wobble
+- #11: noiseOffset — `fxrand() * 999`
+- #12: maxWeight — `1 + Math.floor(fxrand() * Math.floor(grid.cells[0].w / 2))` — cell-relative ceiling
+- #13: strokeNoiseOffset — `fxrand() * 999`
+
+**Store on `this`:** `r, g, b`, `cx`, `cy`, `turns`, `maxRadius`, `noiseAmount`, `noiseOffset`, `maxWeight`, `strokeNoiseOffset`
+
+**Total constructor fxrand: 13. draw() fxrand: 0.**
+
+### draw(g) method
+
+- `g.noFill()`
+- `g.stroke(this.r, this.g, this.b)`
+- Compute `totalSteps = this.turns * 64` — 64 vertices per full rotation
+- Pre-compute `pts[]` array of `[x, y]` for each step `i` in 0..totalSteps:
+  - `theta = (i / totalSteps) * this.turns * TWO_PI`
+  - `rBase = (i / totalSteps) * this.maxRadius` — linear growth from 0 to maxRadius
+  - `wobble = (noise(theta * 0.3 + this.noiseOffset) - 0.5) * 2 * this.noiseAmount`
+  - `r = rBase + wobble`
+  - `pts[i] = [this.cx + r * Math.cos(theta), this.cy + r * Math.sin(theta)]`
+- Draw as individual `g.line()` segments (same pattern as RingScatterElement):
+  - For `i` in 0..totalSteps-1:
+    - `wt = noise(i * 0.05 + this.strokeNoiseOffset)`
+    - `g.strokeWeight(1 + (this.maxWeight - 1) * wt)`
+    - `g.line(pts[i][0], pts[i][1], pts[i+1][0], pts[i+1][1])`
+
+### Roll integration
+- Extend roll range from `fxrand() * 8` to `fxrand() * 9`
+- Add `case 9:` dispatching `new SpiralCoilElement(activePalette, pgW, pgH, grid)`
+
+### Placement in sketch.js
+- Add `SpiralCoilElement` class after `StippleFieldElement` (before the separator + `measureCoverage`)
+- Update roll range line and add case 9 only
+
+### Flags
+- `pts` has `totalSteps + 1` entries (indices 0..totalSteps inclusive) so that `pts[totalSteps]` exists for the final `g.line()` call at `i = totalSteps - 1`
+- `(noise(...) - 0.5) * 2` centers wobble around 0 — same pattern as HatchBandElement
+- `TWO_PI` is a p5.js global — available in draw()
+- `Math.cos` / `Math.sin` — standard JS, not p5 — correct to use directly
+
+### Definition of done
+- `SpiralCoilElement` class present after `StippleFieldElement`
+- Constructor fxrand count: 13; draw() fxrand: 0; both commented
+- Roll range updated to 9; case 9 dispatches SpiralCoilElement
+- Write `REVIEW-REQUEST.md` when done

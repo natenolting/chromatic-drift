@@ -1,4 +1,4 @@
-# Review Feedback — Step 23
+# Review Feedback — Step 24
 Date: 2026-04-03
 Ready for Builder: YES
 
@@ -16,4 +16,4 @@ None.
 
 ## Cleared
 
-StippleFieldElement class (lines 762–815) reviewed and passed: constructor fxrand count correct (6 + dotCount*3), zero-maxRadius edge case handled, draw() uses correct p5 ellipse diameter convention, area vars correctly kept constructor-local; roll range updated to 8 and case 8 dispatches correctly.
+SpiralCoilElement class (lines 826–895) reviewed and passed: all 13 constructor fxrand calls match spec, pts array correctly sized (totalSteps+1), segment loop has no out-of-bounds access, centered wobble formula correct, per-segment strokeWeight pattern matches RingScatterElement; roll range updated to 9 and case 9 dispatches correctly.

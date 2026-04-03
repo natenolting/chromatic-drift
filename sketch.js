@@ -817,6 +817,86 @@ class StippleFieldElement {
 // ──────────────────────────────────────────────────────────────────────────────
 
 /**
+ * SpiralCoilElement — an Archimedean spiral radiating outward from a center point
+ * within a selected grid area. Per-segment noise-driven stroke weight produces
+ * a calligraphic thick-to-thin variation across the coil.
+ * Consumes zero fxrand() in draw().
+ * Constructor fxrand() count: 13
+ */
+class SpiralCoilElement {
+	/**
+	 * @param {string[]} activePalette - Expanded palette of hex color strings.
+	 * @param {number} pgW - Width of the pg graphics buffer in pixels.
+	 * @param {number} pgH - Height of the pg graphics buffer in pixels.
+	 * @param {Grid} grid - The active grid instance.
+	 */
+	constructor(activePalette, pgW, pgH, grid) {
+		// fxrand() #1: color index
+		const hex = activePalette[Math.floor(fxrand() * activePalette.length)];
+		const sh = hex.replace('#', '');
+		this.r = parseInt(sh.substring(0, 2), 16);
+		this.g = parseInt(sh.substring(2, 4), 16);
+		this.b = parseInt(sh.substring(4, 6), 16);
+		// fxrand() #2–#5: grid area selection — same pattern as StippleFieldElement
+		const startCol = Math.floor(fxrand() * grid.cols);
+		const startRow = Math.floor(fxrand() * grid.rows);
+		const cellsW = 1 + Math.floor(fxrand() * (grid.cols - startCol));
+		const cellsH = 1 + Math.floor(fxrand() * (grid.rows - startRow));
+		const endCol = startCol + cellsW - 1;
+		const endRow = startRow + cellsH - 1;
+		const topLeft = grid.cellAt(startCol, startRow);
+		const bottomRight = grid.cellAt(endCol, endRow);
+		const areaX = topLeft.x;
+		const areaY = topLeft.y;
+		const areaW = bottomRight.x + bottomRight.w - topLeft.x;
+		const areaH = bottomRight.y + bottomRight.h - topLeft.y;
+		// fxrand() #6–#7: center point within area
+		this.cx = areaX + fxrand() * areaW;
+		this.cy = areaY + fxrand() * areaH;
+		// fxrand() #8: turns — 3–8 full rotations
+		this.turns = 3 + Math.floor(fxrand() * 6);
+		// fxrand() #9: max radius — 10%–50% of min area dimension
+		this.maxRadius = Math.min(areaW, areaH) * (0.1 + fxrand() * 0.4);
+		// fxrand() #10: noise amount — 1%–6% of maxRadius for radial wobble
+		this.noiseAmount = this.maxRadius * (0.01 + fxrand() * 0.05);
+		// fxrand() #11: noise offset — unique Perlin position per instance
+		this.noiseOffset = fxrand() * 999;
+		// fxrand() #12: max stroke weight — cell-relative ceiling
+		this.maxWeight = 1 + Math.floor(fxrand() * Math.floor(grid.cells[0].w / 2));
+		// fxrand() #13: stroke noise offset — separate Perlin seed for weight variation
+		this.strokeNoiseOffset = fxrand() * 999;
+	}
+
+	/**
+	 * Draws a tightly-wound Archimedean spiral with per-segment noise-driven stroke weight.
+	 * Consumes zero fxrand() calls — all randomness is in the constructor.
+	 * @param {p5.Graphics} g - The graphics buffer to draw onto (elementsCanvas).
+	 */
+	draw(g) {
+		g.noFill();
+		g.stroke(this.r, this.g, this.b);
+		const totalSteps = this.turns * 64;
+		// Pre-compute all vertices (totalSteps + 1 points, indices 0..totalSteps)
+		const pts = [];
+		for (let i = 0; i <= totalSteps; i++) {
+			const theta = (i / totalSteps) * this.turns * TWO_PI;
+			const rBase = (i / totalSteps) * this.maxRadius;
+			const wobble = (noise(theta * 0.3 + this.noiseOffset) - 0.5) * 2 * this.noiseAmount;
+			const r = rBase + wobble;
+			pts.push([this.cx + r * Math.cos(theta), this.cy + r * Math.sin(theta)]);
+		}
+		// Draw as individual segments with per-segment stroke weight
+		for (let i = 0; i < totalSteps; i++) {
+			const wt = noise(i * 0.05 + this.strokeNoiseOffset);
+			g.strokeWeight(1 + (this.maxWeight - 1) * wt);
+			g.line(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]);
+		}
+	}
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+
+/**
  * Measures the fraction of non-transparent pixels in a p5 graphics buffer.
  * Sample every 8th pixel in both axes for performance.
  * Must be called after elements have been drawn to the target canvas.
@@ -934,7 +1014,7 @@ function draw() {
 		) {
 			// Roll selects element type. Range: 1–<number of element types>.
 			// As more elements are added: increase roll range and add a new case.
-			const roll = 1 + Math.floor(fxrand() * 8); // 1, 2, 3, 4, 5, 6, 7, or 8
+			const roll = 1 + Math.floor(fxrand() * 9); // 1, 2, 3, 4, 5, 6, 7, 8, or 9
 			let element;
 			switch (roll) {
 				case 1:
@@ -960,6 +1040,9 @@ function draw() {
 					break;
 				case 8:
 					element = new StippleFieldElement(activePalette, pgW, pgH, grid);
+					break;
+				case 9:
+					element = new SpiralCoilElement(activePalette, pgW, pgH, grid);
 					break;
 				default:
 					element = new GrainElement(activePalette, pgW, pgH);

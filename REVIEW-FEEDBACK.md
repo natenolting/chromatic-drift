@@ -426,3 +426,48 @@ PASS. Comments at lines 411–414 correctly document calls 7–8, 9, 10–11, an
 PASS. while loop (line 421+), element class definitions, and all other code untouched. ✅
 
 **Ready for Builder: YES. Signal Arch — Step 9 is clear.**
+
+---
+
+## Step 10 Review — 2026-04-03
+
+**Reviewer**: Richard
+**Step**: 10 — Roll-based element selection in while loop
+**Status**: APPROVED with one Should Fix
+
+### Check 1 — roll range covers all switch cases
+
+PASS. `1 + Math.floor(fxrand() * 2)` produces {1, 2} exclusively. Both cases are present in the switch. `element` is always assigned before `element.draw()` is reached. ✅
+
+### Check 2 — pre-loop elements array removed
+
+PASS. No `const elements`, `const grain`, or `const gridLines` declarations remain in the area. ✅
+
+### Check 3 — `if (element)` guard removed
+
+PASS. Line 428 calls `element.draw(elementsCanvas)` unconditionally. ✅
+
+### Check 4 — extension comment present
+
+PASS. Line 417: `// As more elements are added: increase roll range and add a new case.` ✅
+
+### Check 5 — fxrand() comment and no drift
+
+PASS. Lines 411–412 updated. No element class definitions, ColorField, grid, or other code touched. ✅
+
+### Should Fix
+
+- [sketch.js:420] — switch has no `default` case — if roll range is incremented without a matching case, `element` stays `undefined` and `element.draw()` throws a runtime error — add `default: element = new GrainElement(activePalette, pgW, pgH); break;` as a safety fallback
+
+**Ready for Builder: YES. Signal Arch — Step 10 is clear.**
+
+---
+
+## Step 10 Revised Review — 2026-04-03
+
+**Reviewer**: Richard
+**Status**: APPROVED — Should Fix resolved
+
+`default` case added at lines 427–429: `element = new GrainElement(activePalette, pgW, pgH)`. Element is now guaranteed non-null before `element.draw()` regardless of future roll range changes. No other changes. ✅
+
+**Ready for Builder: YES. Signal Arch — Step 10 revised is clear.**

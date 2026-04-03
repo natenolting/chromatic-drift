@@ -408,21 +408,27 @@ function draw() {
 			activePalette.push(suggestColor(activePalette));
 		}
 
-		// fxrand() calls 7–8:   GrainElement slot 0 constructor (grainSize, density)
-		// fxrand() call  9:     GridLineElement slot 1 constructor (lineWeight)
-		// fxrand() calls 10–11: GrainElement slot 2 constructor (grainSize, density)
-		// fxrand() calls 12+:   while loop (element selection + per-element draw calls)
-		const elements = [
-			new GrainElement(activePalette, pgW, pgH),
-			new GridLineElement(grid, activePalette),
-			new GrainElement(activePalette, pgW, pgH),
-		];
-
+		// fxrand() calls 7+: while loop — each iteration: roll (1 call) +
+		//   constructor calls for chosen element + draw() calls
 		const MAX_ELEMENT_DRAWS = 50;
 		let drawCount = 0;
 		while (measureCoverage(elementsCanvas) < colorField.threshold && drawCount < MAX_ELEMENT_DRAWS) {
-			const element = elements[Math.floor(fxrand() * elements.length)];
-			if (element) element.draw(elementsCanvas);
+			// Roll selects element type. Range: 1–<number of element types>.
+			// As more elements are added: increase roll range and add a new case.
+			const roll = 1 + Math.floor(fxrand() * 2); // 1 or 2
+			let element;
+			switch (roll) {
+				case 1:
+					element = new GrainElement(activePalette, pgW, pgH);
+					break;
+				case 2:
+					element = new GridLineElement(grid, activePalette);
+					break;
+				default:
+					element = new GrainElement(activePalette, pgW, pgH);
+					break;
+			}
+			element.draw(elementsCanvas);
 			drawCount++;
 		}
 

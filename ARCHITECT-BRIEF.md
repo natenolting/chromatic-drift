@@ -591,3 +591,60 @@ const elements = [
 - fxrand() call order comment updated
 - No other changes
 - Write `REVIEW-REQUEST.md` when done
+
+---
+
+## Step 10 — Roll-based element selection in while loop
+
+### Context
+- Steps 8–9 committed. Build on current `sketch.js`.
+- The while loop currently pre-builds an `elements` array outside the loop and randomly picks from it. Replace this with a `roll` + `switch` pattern inside the loop — each iteration instantiates a fresh element of the rolled type.
+- There are currently 2 element types: GrainElement (roll=1) and GridLineElement (roll=2).
+- The comment `// As more elements are added: increase roll range and add a new case.` must be present above the switch to guide future extension.
+
+### What to change
+
+**Remove** the pre-loop elements array block (the 8 lines starting with `// fxrand() calls 7–8:`).
+
+**Replace** the while loop body with roll + switch:
+
+```js
+const MAX_ELEMENT_DRAWS = 50;
+let drawCount = 0;
+while (measureCoverage(elementsCanvas) < colorField.threshold && drawCount < MAX_ELEMENT_DRAWS) {
+    // Roll selects element type. Range: 1–<number of element types>.
+    // As more elements are added: increase roll range and add a new case.
+    const roll = 1 + Math.floor(fxrand() * 2); // 1 or 2
+    let element;
+    switch (roll) {
+        case 1:
+            element = new GrainElement(activePalette, pgW, pgH);
+            break;
+        case 2:
+            element = new GridLineElement(grid, activePalette);
+            break;
+    }
+    element.draw(elementsCanvas);
+    drawCount++;
+}
+```
+
+**Update** the fxrand() comment block above the while loop to:
+```js
+// fxrand() calls 7+: while loop — each iteration: roll (1 call) +
+//   constructor calls for chosen element + draw() calls
+```
+
+### Constraints
+- Remove the pre-loop `elements` array entirely — no dead array left behind
+- Remove the `if (element)` guard — element is always assigned since switch covers all roll values
+- `fxrand()` only — no `Math.random()`
+- Do not touch element class definitions, ColorField, grid instantiation, expandCount, or anything outside the while loop block
+
+### Definition of done
+- Pre-loop elements array removed
+- While loop body uses roll + switch to instantiate and draw a fresh element each iteration
+- `element.draw(elementsCanvas)` called unconditionally (no `if (element)` guard)
+- fxrand() comment updated
+- Browser renders correctly
+- Write `REVIEW-REQUEST.md` when done

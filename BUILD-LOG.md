@@ -17,6 +17,7 @@ Tracks completed steps, deploys, and known gaps.
 | 7 | GridLineElement: grid-based line texture | ✅ Complete | 2026-04-03 |
 | 8 | GridLineElement: cell-relative stroke weight | ✅ Complete | 2026-04-03 |
 | 9 | Unique element instances per slot | ✅ Complete | 2026-04-03 |
+| 10 | Roll-based element selection in while loop | ✅ Complete | 2026-04-03 |
 
 ---
 

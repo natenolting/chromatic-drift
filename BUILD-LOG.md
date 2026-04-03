@@ -20,6 +20,7 @@ Tracks completed steps, deploys, and known gaps.
 | 10 | Roll-based element selection in while loop | ✅ Complete | 2026-04-03 |
 | 11 | WaveElement: sinusoidal wave band | ✅ Complete | 2026-04-03 |
 | 12 | TopoContourElement: concentric oval contour lines | ✅ Complete | 2026-04-03 |
+| 13 | Perlin noise perturbation for WaveElement, TopoContourElement, GridLineElement | ✅ Complete | 2026-04-03 |
 
 ---
 
@@ -97,6 +98,19 @@ Applied four Must Fix items from Richard's review:
 - fxrand() call order: call 3 = random color index (user change), call 4 = ColorField coverage, call 5 = cols, call 6 = expandCount, calls 7–8 = GrainElement constructor (grainSize, density), calls 9+ = while loop body
 - cols comment corrected to "4–53 inclusive" to match user's `fxrand() * 50` change
 
+## Step 13 — Files Changed
+
+- `sketch.js` — WaveElement constructor: added noiseOffset (fxrand #6) and noiseAmount (fxrand #7); draw() top/bottom edge loops: added per-vertex wobble via noise()
+- `sketch.js` — TopoContourElement constructor: added noiseOffset (fxrand #8) and noiseAmount (fxrand #9); draw(): replaced g.ellipse() with 64-step beginShape/vertex loop with radial wobble
+- `sketch.js` — GridLineElement constructor: added noiseOffset (fxrand #2), noiseAmount (fxrand #3), lineStep; draw(): replaced g.line() calls with beginShape/vertex loops with perpendicular wobble
+
+## Step 13 — Key Decisions
+
+- Both WaveElement edges use the same noise(x * 0.001 + noiseOffset) value — preserves band thickness while adding organic center displacement
+- TopoContourElement uses 2D noise(cos(angle)*2 + noiseOffset, sin(angle)*2 + i*0.3) — ring index offset ensures adjacent rings wobble independently
+- GridLineElement lineStep = Math.max(4, Math.floor(cellW / 8)) — caps vertex density for performance at large cell sizes; floor of 4 ensures visible smoothness at small cells
+- All three draw() methods consume zero fxrand() calls — noise() is deterministic from p5's seeded noise state, not PRNG
+
 ---
 
 ## Deploy History
@@ -109,3 +123,4 @@ Applied four Must Fix items from Richard's review:
 | 8–9 | 401b0ac | 2026-04-03 |
 | 10 | f6bff84 | 2026-04-03 |
 | 11 | fcc0b23 | 2026-04-03 |
+| 12 | 3656331 | 2026-04-03 |

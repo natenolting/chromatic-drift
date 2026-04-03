@@ -512,6 +512,53 @@ PASS. GrainElement, GridLineElement, ColorField, grid instantiation, and all oth
 
 ---
 
+## Step 13 Review — 2026-04-03
+
+**Reviewer**: Richard
+**Step**: 13 — Perlin noise perturbation for WaveElement, TopoContourElement, GridLineElement
+**Status**: APPROVED — no fixes required
+
+### Check 1 — WaveElement constructor fxrand() additions
+
+PASS. noiseOffset (fxrand() #6) and noiseAmount (fxrand() #7) appended after existing 5 calls. noiseOffset ∈ [0, 999), noiseAmount ∈ [1%, 3%] of pgH. ✅
+
+### Check 2 — WaveElement draw() wobble correctness
+
+PASS. `noise(x * 0.001 + this.noiseOffset)` used identically on both top and bottom edge at same x — wobble is shared, band thickness is preserved. No fxrand() calls. ✅
+
+### Check 3 — TopoContourElement constructor fxrand() additions
+
+PASS. noiseOffset (fxrand() #8) and noiseAmount (fxrand() #9) appended after existing 7 calls. noiseAmount ∈ [5%, 20%] of baseRadius. ✅
+
+### Check 4 — TopoContourElement draw() vertex loop
+
+PASS. g.ellipse() replaced with 64-step beginShape/vertex/endShape(CLOSE). Per-ring z-offset `i * 0.3` in second noise argument ensures adjacent rings wobble independently. Vertex positions correctly computed as `cx + cos(angle)*(rx + wobble)` and `cy + sin(angle)*(ry + wobble*aspectY)` — maintains aspectY scaling. Zero fxrand() calls. ✅
+
+### Check 5 — GridLineElement constructor fxrand() additions
+
+PASS. noiseOffset (fxrand() #2) and noiseAmount (fxrand() #3) appended after lineWeight. lineStep = Math.max(4, Math.floor(cellW / 8)) derived — no fxrand(). ✅
+
+### Check 6 — GridLineElement draw() vertex loop
+
+PASS. g.line() replaced with beginShape/vertex/endShape() (no CLOSE). Horizontal lines wobble in Y, vertical lines wobble in X. noise() called with 2D coords (x*0.001, y*0.001) with noiseOffset on first axis. g.noFill() retained, stroke state unchanged. Zero fxrand() in draw(). ✅
+
+### Check 7 — p5 noise() global
+
+PASS. `noise()` is a p5.js global in global mode — no `g.` prefix needed or correct. Deterministic per p5 seed, no fxrand() consumed. ✅
+
+### Check 8 — No drift
+
+PASS. GrainElement, ColorField, grid instantiation, while loop switch, and all surrounding code untouched. ✅
+
+### Should Fix (non-blocking)
+
+- sketch.js:334 — WaveElement class-level JSDoc "Color, vertical position, amplitude, frequency, and thickness are all set in the constructor" — list now incomplete; update to include noise offset and noise amount.
+- sketch.js:453 — TopoContourElement draw() JSDoc "Draws concentric ellipses radiating from the center point" — factually stale; rings are now 64-vertex wobbly paths. Update the description.
+
+**Ready for Builder: YES. Signal Arch — Step 13 is clear.**
+
+---
+
 ## Step 12 Review — 2026-04-03
 
 **Reviewer**: Richard

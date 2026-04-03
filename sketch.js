@@ -264,6 +264,11 @@ class GridLineElement {
 		this.palette = activePalette;
 		const cellW = this.grid.cells[0].w;
 		this.lineWeight = 1 + Math.floor(fxrand() * Math.floor(cellW / 2)); // 1 to floor(cellW/2) px
+		// fxrand() #2: noise offset — unique position in noise space per element
+		this.noiseOffset = fxrand() * 999;
+		// fxrand() #3: noise amount — 5%–20% of cell width
+		this.noiseAmount = cellW * (0.05 + fxrand() * 0.15);
+		this.lineStep = Math.max(4, Math.floor(cellW / 8));
 	}
 
 	/**
@@ -298,7 +303,12 @@ class GridLineElement {
 			const leftCell = this.grid.cellAt(startCol, row);
 			const rightCell = this.grid.cellAt(endCol, row);
 			const y = leftCell.y + leftCell.h / 2;
-			g.line(leftCell.x, y, rightCell.x + rightCell.w, y);
+			g.beginShape();
+			for (let x = leftCell.x; x <= rightCell.x + rightCell.w; x += this.lineStep) {
+				const wobble = this.noiseAmount * (noise(x * 0.001 + this.noiseOffset, y * 0.001) - 0.5) * 2;
+				g.vertex(x, y + wobble);
+			}
+			g.endShape();
 		}
 
 		// Vertical lines: one per col in area, at each col's center X
@@ -306,7 +316,12 @@ class GridLineElement {
 			const topCell = this.grid.cellAt(col, startRow);
 			const bottomCell = this.grid.cellAt(col, endRow);
 			const x = topCell.x + topCell.w / 2;
-			g.line(x, topCell.y, x, bottomCell.y + bottomCell.h);
+			g.beginShape();
+			for (let yv = topCell.y; yv <= bottomCell.y + bottomCell.h; yv += this.lineStep) {
+				const wobble = this.noiseAmount * (noise(x * 0.001 + this.noiseOffset, yv * 0.001) - 0.5) * 2;
+				g.vertex(x + wobble, yv);
+			}
+			g.endShape();
 		}
 	}
 }
@@ -317,8 +332,9 @@ class GridLineElement {
 
 /**
  * Textural element that draws a filled sinusoidal wave band across the full
- * canvas width. Color, vertical position, amplitude, frequency, and thickness
- * are all set in the constructor. draw() is deterministic — no fxrand() inside.
+ * canvas width. Color, vertical position, amplitude, frequency, thickness,
+ * noise offset, and noise amount are all set in the constructor.
+ * draw() is deterministic — no fxrand() inside.
  */
 class WaveElement {
 	/**
@@ -343,6 +359,10 @@ class WaveElement {
 		this.frequency = 1 + fxrand() * 3;
 		// fxrand() #5: band thickness — 2%–10% of canvas height
 		this.thickness = pgH * (0.02 + fxrand() * 0.08);
+		// fxrand() #6: noise offset — unique position in noise space per element
+		this.noiseOffset = fxrand() * 999;
+		// fxrand() #7: noise amount — 1%–3% of canvas height
+		this.noiseAmount = pgH * (0.01 + fxrand() * 0.02);
 	}
 
 	/**
@@ -360,21 +380,25 @@ class WaveElement {
 
 		// Top edge: left to right
 		for (let x = 0; x <= this.pgW; x += step) {
+			const wobble = this.noiseAmount * (noise(x * 0.001 + this.noiseOffset) - 0.5) * 2;
 			const y =
 				this.yCenter -
 				half +
 				this.amplitude *
-					Math.sin((2 * Math.PI * this.frequency * x) / this.pgW);
+					Math.sin((2 * Math.PI * this.frequency * x) / this.pgW) +
+				wobble;
 			g.vertex(x, y);
 		}
 
 		// Bottom edge: right to left
 		for (let x = this.pgW; x >= 0; x -= step) {
+			const wobble = this.noiseAmount * (noise(x * 0.001 + this.noiseOffset) - 0.5) * 2;
 			const y =
 				this.yCenter +
 				half +
 				this.amplitude *
-					Math.sin((2 * Math.PI * this.frequency * x) / this.pgW);
+					Math.sin((2 * Math.PI * this.frequency * x) / this.pgW) +
+				wobble;
 			g.vertex(x, y);
 		}
 
@@ -420,10 +444,15 @@ class TopoContourElement {
 			(this.baseRadius / this.ringCount) * (0.3 + fxrand() * 0.5);
 		// fxrand() #7: aspect ratio — 0.4–1.0 (squish vertically for mound feel)
 		this.aspectY = 0.4 + fxrand() * 0.6;
+		// fxrand() #8: noise offset — unique position in noise space per element
+		this.noiseOffset = fxrand() * 999;
+		// fxrand() #9: noise amount — 5%–20% of baseRadius
+		this.noiseAmount = this.baseRadius * (0.05 + fxrand() * 0.15);
 	}
 
 	/**
-	 * Draws concentric ellipses radiating from the center point.
+	 * Draws concentric wobbly rings radiating from the center point.
+	 * Each ring is a 64-vertex custom path with Perlin noise radial perturbation.
 	 * Consumes zero fxrand() calls — all randomness is in the constructor.
 	 * @param {p5.Graphics} g - The graphics buffer to draw onto (elementsCanvas).
 	 */
@@ -432,10 +461,19 @@ class TopoContourElement {
 		g.stroke(this.r, this.g, this.b);
 		g.strokeWeight(2);
 
+		const steps = 64;
 		for (let i = 1; i <= this.ringCount; i++) {
 			const rx = this.ringSpacing * i;
 			const ry = rx * this.aspectY;
-			g.ellipse(this.cx, this.cy, rx * 2, ry * 2);
+			g.beginShape();
+			for (let s = 0; s <= steps; s++) {
+				const angle = (s / steps) * TWO_PI;
+				const cosA = Math.cos(angle);
+				const sinA = Math.sin(angle);
+				const wobble = this.noiseAmount * (noise(cosA * 2 + this.noiseOffset, sinA * 2 + i * 0.3) - 0.5) * 2;
+				g.vertex(this.cx + cosA * (rx + wobble), this.cy + sinA * (ry + wobble * this.aspectY));
+			}
+			g.endShape(CLOSE);
 		}
 	}
 }

@@ -13,13 +13,14 @@ Tracks completed steps, deploys, and known gaps.
 | 3 | Flat ColorField + element loop scaffold | ✅ Complete | 2026-04-02 |
 | 4 | Grid instantiation | ✅ Complete | 2026-04-02 |
 | 5 | Palette expansion via suggestColor | ✅ Complete | 2026-04-02 |
+| 6 | GrainElement: first textural element | ✅ Complete | 2026-04-03 |
 
 ---
 
 ## Known Gaps
 
-- Texture element type library (types beyond ColorField not yet defined)
-- Element selection logic (coverage thresholds → element count)
+- Additional element types beyond GrainElement not yet defined
+- Element selection logic (multiple element types, weights) not yet built
 - Palette trait breakpoints not decided
 - Vignette pass undecided
 
@@ -77,6 +78,17 @@ Applied four Must Fix items from Richard's review:
 - `expandCount` fxrand() call (call #5) comes after `cols` (call #4) and after `ColorField` constructor (call #3) — order matches brief
 - `ColorField` still receives `palette[0]` parsed to RGB — equivalent to `activePalette[0]` since expansions are pushed, not prepended; `activePalette` is available for downstream element use in later steps
 - No debug logging added
+
+## Step 6 — Files Changed
+
+- `sketch.js` — added `GrainElement` class; replaced null elements array with grain instance; removed two console.log calls; updated fxrand() call order comments
+
+## Step 6 — Key Decisions
+
+- `GrainElement` placed between ColorField and measureCoverage, consistent with class layout convention
+- Same `grain` instance used in all three elements slots — stateless draw() makes this safe; random selection in while loop still produces varied call timing
+- fxrand() call order: call 3 = random color index (user change), call 4 = ColorField coverage, call 5 = cols, call 6 = expandCount, calls 7–8 = GrainElement constructor (grainSize, density), calls 9+ = while loop body
+- cols comment corrected to "4–53 inclusive" to match user's `fxrand() * 50` change
 
 ---
 

@@ -51,14 +51,16 @@ class Grid {
 		const cellH = this.h / this.rows;
 		for (let row = 0; row < this.rows; row++) {
 			for (let col = 0; col < this.cols; col++) {
-				this.cells.push(new Cell(
-					this.x + col * cellW,
-					this.y + row * cellH,
-					cellW,
-					cellH,
-					col,
-					row
-				));
+				this.cells.push(
+					new Cell(
+						this.x + col * cellW,
+						this.y + row * cellH,
+						cellW,
+						cellH,
+						col,
+						row,
+					),
+				);
 			}
 		}
 	}
@@ -74,44 +76,59 @@ class Grid {
 // ─── Color math (no external dependencies) ───────────────────────────────────
 
 function hexLuminance(hex) {
-	const r = parseInt(hex.slice(1,3),16)/255;
-	const g = parseInt(hex.slice(3,5),16)/255;
-	const b = parseInt(hex.slice(5,7),16)/255;
-	const lin = c => c > 0.04045 ? Math.pow((c+0.055)/1.055, 2.4) : c/12.92;
-	const R = lin(r), G = lin(g), B = lin(b);
-	return R*0.2126729 + G*0.7151522 + B*0.0721750;
+	const r = parseInt(hex.slice(1, 3), 16) / 255;
+	const g = parseInt(hex.slice(3, 5), 16) / 255;
+	const b = parseInt(hex.slice(5, 7), 16) / 255;
+	const lin = (c) =>
+		c > 0.04045 ? Math.pow((c + 0.055) / 1.055, 2.4) : c / 12.92;
+	const R = lin(r),
+		G = lin(g),
+		B = lin(b);
+	return R * 0.2126729 + G * 0.7151522 + B * 0.072175;
 }
 
 function hexToLch(hex) {
-	const r = parseInt(hex.slice(1,3),16)/255;
-	const g = parseInt(hex.slice(3,5),16)/255;
-	const b = parseInt(hex.slice(5,7),16)/255;
-	const lin = c => c > 0.04045 ? Math.pow((c+0.055)/1.055,2.4) : c/12.92;
-	const R = lin(r), G = lin(g), B = lin(b);
-	const X = R*0.4124564 + G*0.3575761 + B*0.1804375;
-	const Y = R*0.2126729 + G*0.7151522 + B*0.0721750;
-	const Z = R*0.0193339 + G*0.1191920 + B*0.9503041;
-	const f = t => t > 0.008856 ? Math.cbrt(t) : 7.787*t + 16/116;
-	const L = 116*f(Y) - 16;
-	const a = 500*(f(X/0.95047) - f(Y));
-	const bv = 200*(f(Y) - f(Z/1.08883));
-	const C = Math.sqrt(a*a + bv*bv);
-	let H = Math.atan2(bv, a)*180/Math.PI;
+	const r = parseInt(hex.slice(1, 3), 16) / 255;
+	const g = parseInt(hex.slice(3, 5), 16) / 255;
+	const b = parseInt(hex.slice(5, 7), 16) / 255;
+	const lin = (c) =>
+		c > 0.04045 ? Math.pow((c + 0.055) / 1.055, 2.4) : c / 12.92;
+	const R = lin(r),
+		G = lin(g),
+		B = lin(b);
+	const X = R * 0.4124564 + G * 0.3575761 + B * 0.1804375;
+	const Y = R * 0.2126729 + G * 0.7151522 + B * 0.072175;
+	const Z = R * 0.0193339 + G * 0.119192 + B * 0.9503041;
+	const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+	const L = 116 * f(Y) - 16;
+	const a = 500 * (f(X / 0.95047) - f(Y));
+	const bv = 200 * (f(Y) - f(Z / 1.08883));
+	const C = Math.sqrt(a * a + bv * bv);
+	let H = (Math.atan2(bv, a) * 180) / Math.PI;
 	if (H < 0) H += 360;
 	return [L, C, H];
 }
 
 function lchToHex(L, C, H) {
-	const rad = H*Math.PI/180;
-	const a = C*Math.cos(rad), bv = C*Math.sin(rad);
-	const fy = (L+16)/116, fx = a/500+fy, fz = fy-bv/200;
-	const f3 = t => t*t*t > 0.008856 ? t*t*t : (t - 16/116)/7.787;
-	const X = f3(fx)*0.95047, Y = f3(fy), Z = f3(fz)*1.08883;
-	const lin2srgb = c => c > 0.0031308 ? 1.055*Math.pow(c,1/2.4)-0.055 : 12.92*c;
-	const toHex = c => Math.round(Math.max(0,Math.min(1,lin2srgb(c)))*255).toString(16).padStart(2,'0');
-	const Rv =  X*3.2404542 - Y*1.5371385 - Z*0.4985314;
-	const Gv = -X*0.9692660 + Y*1.8760108 + Z*0.0415560;
-	const Bv =  X*0.0556434 - Y*0.2040259 + Z*1.0572252;
+	const rad = (H * Math.PI) / 180;
+	const a = C * Math.cos(rad),
+		bv = C * Math.sin(rad);
+	const fy = (L + 16) / 116,
+		fx = a / 500 + fy,
+		fz = fy - bv / 200;
+	const f3 = (t) => (t * t * t > 0.008856 ? t * t * t : (t - 16 / 116) / 7.787);
+	const X = f3(fx) * 0.95047,
+		Y = f3(fy),
+		Z = f3(fz) * 1.08883;
+	const lin2srgb = (c) =>
+		c > 0.0031308 ? 1.055 * Math.pow(c, 1 / 2.4) - 0.055 : 12.92 * c;
+	const toHex = (c) =>
+		Math.round(Math.max(0, Math.min(1, lin2srgb(c))) * 255)
+			.toString(16)
+			.padStart(2, "0");
+	const Rv = X * 3.2404542 - Y * 1.5371385 - Z * 0.4985314;
+	const Gv = -X * 0.969266 + Y * 1.8760108 + Z * 0.041556;
+	const Bv = X * 0.0556434 - Y * 0.2040259 + Z * 1.0572252;
 	return `#${toHex(Rv)}${toHex(Gv)}${toHex(Bv)}`;
 }
 
@@ -124,22 +141,26 @@ function lchToHex(L, C, H) {
  * @returns {string} A suggested hex color string.
  */
 function suggestColor(pal) {
-	const DARK_THRESHOLD  = 0.10;
-	const LIGHT_THRESHOLD = 0.60;
+	const DARK_THRESHOLD = 0.1;
+	const LIGHT_THRESHOLD = 0.6;
 	const lums = pal.map(hexLuminance);
-	const hasDark  = lums.some(l => l < DARK_THRESHOLD);
-	const hasLight = lums.some(l => l > LIGHT_THRESHOLD);
+	const hasDark = lums.some((l) => l < DARK_THRESHOLD);
+	const hasLight = lums.some((l) => l > LIGHT_THRESHOLD);
 	const lchs = pal.map(hexToLch);
-	const hues = lchs.map(lch => lch[2]).sort((a, b) => a - b);
-	let maxGap = 0, gapStart = hues[hues.length - 1];
+	const hues = lchs.map((lch) => lch[2]).sort((a, b) => a - b);
+	let maxGap = 0,
+		gapStart = hues[hues.length - 1];
 	for (let i = 0; i < hues.length; i++) {
-		const gap = (hues[(i+1) % hues.length] - hues[i] + 360) % 360;
-		if (gap > maxGap) { maxGap = gap; gapStart = hues[i]; }
+		const gap = (hues[(i + 1) % hues.length] - hues[i] + 360) % 360;
+		if (gap > maxGap) {
+			maxGap = gap;
+			gapStart = hues[i];
+		}
 	}
-	const novelH = (gapStart + maxGap/2) % 360;
+	const novelH = (gapStart + maxGap / 2) % 360;
 	const avgC = lchs.reduce((s, lch) => s + lch[1], 0) / lchs.length;
-	if (!hasDark)  return lchToHex(18, Math.min(avgC*0.9, 45), novelH);
-	if (!hasLight) return lchToHex(92, Math.min(avgC*0.3, 18), novelH);
+	if (!hasDark) return lchToHex(18, Math.min(avgC * 0.9, 45), novelH);
+	if (!hasLight) return lchToHex(92, Math.min(avgC * 0.3, 18), novelH);
 	const avgL = lchs.reduce((s, lch) => s + lch[0], 0) / lchs.length;
 	return lchToHex(avgL, avgC, novelH);
 }
@@ -174,6 +195,53 @@ class ColorField {
 	draw(g) {
 		const [r, g_val, b] = this.color;
 		g.background(r, g_val, b);
+	}
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+
+// ─── GrainElement ─────────────────────────────────────────────────────────────
+
+/**
+ * Textural element that scatters small colored rectangles onto a graphics buffer.
+ * Each draw() call places `density` rects at random positions using colors drawn
+ * from the active palette. Intended to be called repeatedly by the element loop.
+ */
+class GrainElement {
+	/**
+	 * @param {string[]} activePalette - Array of hex color strings (expanded palette).
+	 * @param {number} pgW - Width of the target graphics buffer.
+	 * @param {number} pgH - Height of the target graphics buffer.
+	 */
+	constructor(activePalette, pgW, pgH) {
+		this.palette = activePalette;
+		this.pgW = pgW;
+		this.pgH = pgH;
+		this.grainSize = 2 + Math.floor(fxrand() * 5); // 2–6px
+		this.density = 30 + Math.floor(fxrand() * 51); // 30–80 rects per draw call
+	}
+
+	/**
+	 * Scatters `density` grain rects onto the given graphics buffer.
+	 * All positions and color selections use fxrand() for determinism.
+	 * @param {p5.Graphics} g - The graphics buffer to draw onto (elementsCanvas).
+	 */
+	draw(g) {
+		g.noStroke();
+		for (let i = 0; i < this.density; i++) {
+			const hex = this.palette[Math.floor(fxrand() * this.palette.length)];
+			const sh = hex.replace("#", "");
+			const sr = parseInt(sh.substring(0, 2), 16);
+			const sg = parseInt(sh.substring(2, 4), 16);
+			const sb = parseInt(sh.substring(4, 6), 16);
+			g.fill(sr, sg, sb);
+			g.rect(
+				fxrand() * this.pgW,
+				fxrand() * this.pgH,
+				this.grainSize,
+				this.grainSize,
+			);
+		}
 	}
 }
 
@@ -214,8 +282,8 @@ function canvasSize() {
 }
 
 function preload() {
-	palettes = loadJSON('1000.json');
-	paletteNames = loadJSON('palette-names.json');
+	palettes = loadJSON("1000.json");
+	paletteNames = loadJSON("palette-names.json");
 }
 
 function setup() {
@@ -251,22 +319,22 @@ function draw() {
 		const pgW = isPortrait ? fullHeight : fullWidth;
 		const pgH = isPortrait ? fullWidth : fullHeight;
 
-		// Parse the first palette color from hex to [r, g, b] for ColorField.
-		const hex = palette[0].replace('#', '');
+		// fxrand() call 3: random color index from palette for ColorField
+		const hex = palette[Math.floor(fxrand() * palette.length)].replace("#", "");
 		const r = parseInt(hex.substring(0, 2), 16);
 		const g_val = parseInt(hex.substring(2, 4), 16);
 		const b = parseInt(hex.substring(4, 6), 16);
 
-		// fxrand() call 3: ColorField constructor (coverage)
+		// fxrand() call 4: ColorField constructor (coverage)
 		const colorField = new ColorField([r, g_val, b]);
 		colorField.draw(pg);
 
-		// fxrand() call 4: cols for grid
-		const cols = 4 + Math.floor(fxrand() * 13); // 4–16 inclusive
+		// fxrand() call 5: cols for grid
+		const cols = 4 + Math.floor(fxrand() * 50); // 4–53 inclusive
 		const rows = Math.round(cols * (pgH / pgW));
 		grid = new Grid(cols, rows, 0, 0, pgW, pgH);
 
-		// fxrand() call 5: expandCount — expand palette with 1–3 suggested colors
+		// fxrand() call 6: expandCount — expand palette with 1–3 suggested colors
 		// suggestColor() is pure — no fxrand() inside it
 		const expandCount = 1 + Math.floor(fxrand() * 3); // 1, 2, or 3
 		const activePalette = [...palette];
@@ -274,21 +342,35 @@ function draw() {
 			activePalette.push(suggestColor(activePalette));
 		}
 
-		const elements = [
-			null, // placeholder 1
-			null, // placeholder 2
-			null, // placeholder 3
-		];
+		// fxrand() calls 7–8: GrainElement constructor (grainSize, density)
+		const grain = new GrainElement(activePalette, pgW, pgH);
+		const elements = [grain, grain, grain];
 
-		for (const element of elements) {
+		const MAX_ELEMENT_DRAWS = 50;
+		let drawCount = 0;
+		while (measureCoverage(elementsCanvas) < colorField.threshold && drawCount < MAX_ELEMENT_DRAWS) {
+			const element = elements[Math.floor(fxrand() * elements.length)];
 			if (element) element.draw(elementsCanvas);
-			if (measureCoverage(elementsCanvas) >= colorField.threshold) break;
+			drawCount++;
+		}
+
+		// Palette bar: one swatch per activePalette color across the bottom of elementsCanvas
+		const barHeight = 80;
+		const swatchW = pgW / activePalette.length;
+		elementsCanvas.noStroke();
+		for (let i = 0; i < activePalette.length; i++) {
+			const sh = activePalette[i].replace("#", "");
+			const sr = parseInt(sh.substring(0, 2), 16);
+			const sg = parseInt(sh.substring(2, 4), 16);
+			const sb = parseInt(sh.substring(4, 6), 16);
+			elementsCanvas.fill(sr, sg, sb, 255);
+			elementsCanvas.rect(i * swatchW, pgH - barHeight, swatchW, barHeight);
 		}
 
 		// Composite elements onto pg
 		pg.image(elementsCanvas, 0, 0, pgW, pgH);
 
-		$fx.features({ "Palette": paletteNames[paletteIndex] });
+		$fx.features({ Palette: paletteNames[paletteIndex] });
 
 		pgReady = true;
 		$fx.preview();

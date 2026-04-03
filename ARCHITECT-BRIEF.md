@@ -307,3 +307,100 @@ New order in `draw()`:
 - `ColorField` uses `activePalette[0]`
 - Browser renders without errors
 - Write `REVIEW-REQUEST.md` when done
+
+---
+
+## Step 6 — GrainElement: first textural element
+
+### Context
+- Steps 1–5 complete and reviewed. Build on current `sketch.js`.
+- The Project Owner made exploratory edits directly to `sketch.js` that are now locked in as canonical. Read the file before touching anything — know exactly what's there.
+- The element loop is now a `while` loop (not `for...of`). It randomly selects from the `elements` array via `fxrand()` and runs up to `MAX_ELEMENT_DRAWS = 50` iterations.
+- `activePalette` is a local variable in `draw()`, built after `expandCount`. It is available to pass into element constructors.
+
+### Locked-in changes from Project Owner (do not revert)
+- Line 276: `palette[Math.floor(fxrand() * palette.length)]` — random palette color for ColorField (fxrand() call #3, before ColorField constructor)
+- Line 286: `4 + Math.floor(fxrand() * 50)` — cols range 4–53 inclusive
+- The while loop element structure
+
+### What to build
+
+**1. `GrainElement` class — add below `ColorField`, above `measureCoverage`**
+
+```js
+class GrainElement {
+    constructor(activePalette, pgW, pgH) {
+        this.palette = activePalette;
+        this.pgW = pgW;
+        this.pgH = pgH;
+        this.grainSize = 2 + Math.floor(fxrand() * 5); // 2–6px
+        this.density = 30 + Math.floor(fxrand() * 51); // 30–80 rects per draw call
+    }
+
+    draw(g) {
+        g.noStroke();
+        for (let i = 0; i < this.density; i++) {
+            const hex = this.palette[Math.floor(fxrand() * this.palette.length)];
+            const sh = hex.replace('#', '');
+            const sr = parseInt(sh.substring(0, 2), 16);
+            const sg = parseInt(sh.substring(2, 4), 16);
+            const sb = parseInt(sh.substring(4, 6), 16);
+            g.fill(sr, sg, sb);
+            g.rect(
+                fxrand() * this.pgW,
+                fxrand() * this.pgH,
+                this.grainSize,
+                this.grainSize
+            );
+        }
+    }
+}
+```
+
+**2. Instantiate `GrainElement` and populate the `elements` array**
+
+After `activePalette` is built and before the while loop, replace the current `elements` array:
+
+```js
+const grain = new GrainElement(activePalette, pgW, pgH);
+const elements = [grain, grain, grain];
+```
+
+Flag: `grain` is the same instance in all three slots. The while loop's random selection will still pick randomly, which is fine — each `draw()` call is stateless (no accumulated state on the instance beyond constructor values).
+
+**3. Remove debug console.log calls**
+
+Remove both:
+- `console.log(\`Palette: ...\`)` 
+- `console.log(grid)`
+
+No debug logging ships.
+
+**4. Update fxrand() call order comment**
+
+Update the inline comments in `draw()` to reflect the current order:
+
+```
+// fxrand() call 3: random palette color index for ColorField
+// fxrand() call 4: ColorField constructor (coverage)
+// fxrand() call 5: cols for grid
+// fxrand() call 6: expandCount
+// fxrand() call 7: GrainElement constructor (grainSize)
+// fxrand() call 8: GrainElement constructor (density)
+// fxrand() calls 9+: while loop (element selection + grain positions/colors per draw)
+```
+
+### Constraints
+- `fxrand()` only — no `Math.random()` anywhere in `GrainElement`
+- `GrainElement` constructor must consume exactly 2 `fxrand()` calls (`grainSize`, `density`) — no more, no less
+- `GrainElement.draw()` must use `fxrand()` for all random values inside the loop
+- Do not touch `Grid`, `Cell`, `ColorField`, `measureCoverage`, `preload`, `setup`, `windowResized`, or `keyPressed`
+- Do not change the while loop structure or `MAX_ELEMENT_DRAWS`
+
+### Definition of done
+- `GrainElement` class added to `sketch.js` in the specified location
+- `elements` array populated with the `grain` instance in all three slots
+- Both `console.log` calls removed
+- fxrand() call order comments updated
+- Browser renders a solid color background covered in scattered grain rects from the palette
+- Write `REVIEW-REQUEST.md` when done

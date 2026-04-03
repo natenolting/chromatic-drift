@@ -243,3 +243,67 @@ PASS. Full-file scan for `console.log/warn/error/debug` returned zero matches.
    clarity, as noted in Bob's open question #1.
 
 **Ready for Builder: YES. Signal Arch — Step 5 is clear.**
+
+---
+
+## Step 6 Review — 2026-04-03
+
+**Reviewer**: Richard
+**Step**: 6 — GrainElement: first textural element
+**Status**: APPROVED — no fixes required
+
+### Check 1 — GrainElement class structure and placement
+
+PASS. Class inserted at lines 203–246, between the ColorField closing separator (line 201) and measureCoverage (line 250). Placement matches brief.
+
+Constructor: `grainSize = 2 + Math.floor(fxrand() * 5)` → range 2–6 inclusive ✅. `density = 30 + Math.floor(fxrand() * 51)` → range 30–80 inclusive ✅. Exactly 2 fxrand() calls consumed in constructor. ✅
+
+### Check 2 — GrainElement.draw() correctness
+
+PASS. Loop runs exactly `this.density` times. Each iteration:
+- Color: `fxrand()` selects from `this.palette` — deterministic ✅
+- Position: `fxrand() * this.pgW` and `fxrand() * this.pgH` — full canvas coverage ✅
+- `g.fill(sr, sg, sb)` — 3-arg form in p5.js defaults to alpha 255 (full opacity) ✅
+- `g.noStroke()` called before loop ✅
+- No `Math.random()` anywhere in the class ✅
+- No globals read or written inside draw() ✅
+
+### Check 3 — fxrand() call order
+
+PASS. Cumulative order confirmed:
+
+| Call # | Location | Expression |
+|--------|----------|------------|
+| 1 | setup() line ~245 | `isPortrait = fxrand() < 0.25` |
+| 2 | setup() line ~248 | `paletteIndex = Math.floor(fxrand() * 1000)` |
+| 3 | draw() line 323 | random color index: `fxrand() * palette.length` |
+| 4 | draw() line 329 | `ColorField` constructor — coverage |
+| 5 | draw() line 333 | `cols = 4 + Math.floor(fxrand() * 50)` |
+| 6 | draw() line 339 | `expandCount = 1 + Math.floor(fxrand() * 3)` |
+| 7 | draw() line 346 | `GrainElement` constructor — grainSize |
+| 8 | draw() line 346 | `GrainElement` constructor — density |
+| 9+ | while loop | element selection + per-rect color/position calls |
+
+Comments in draw() match the actual call order. ✅
+
+### Check 4 — elements array and grain instantiation
+
+PASS. `grain` instantiated after `activePalette` is built (line 346) and before the while loop (line 349). All three slots set to the same instance — valid since `draw()` is stateless. ✅
+
+### Check 5 — console.log removal
+
+PASS. Full scan of lines 312–368 confirms zero `console.log` calls. Both the palette/coverage log and `console.log(grid)` are absent. ✅
+
+### Check 6 — cols comment
+
+PASS. Line 333: `// 4–53 inclusive` matches `4 + Math.floor(fxrand() * 50)` (range 4–53). ✅
+
+### Check 7 — No drift
+
+PASS. No features, classes, variables, or behaviors added beyond Step 6 scope. `measureCoverage`, `preload`, `setup`, `Grid`, `Cell`, `ColorField`, `windowResized`, and `keyPressed` are all untouched. ✅
+
+### Advisory (pre-existing, out of Step 6 scope)
+
+`if (element)` guard at line 353 is now permanently true since all elements slots hold the `grain` instance. The guard was present in the user's while-loop change and is outside Builder's scope here. Flag for future cleanup when the elements array design stabilizes.
+
+**Ready for Builder: YES. Signal Arch — Step 6 is clear.**

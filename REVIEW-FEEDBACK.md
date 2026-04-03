@@ -1,4 +1,4 @@
-# Review Feedback — Step 24
+# Review Feedback — Step 25
 Date: 2026-04-03
 Ready for Builder: YES
 
@@ -16,4 +16,4 @@ None.
 
 ## Cleared
 
-SpiralCoilElement class (lines 826–895) reviewed and passed: all 13 constructor fxrand calls match spec, pts array correctly sized (totalSteps+1), segment loop has no out-of-bounds access, centered wobble formula correct, per-segment strokeWeight pattern matches RingScatterElement; roll range updated to 9 and case 9 dispatches correctly.
+DripElement class (lines 905–975) reviewed and passed: constructor fxrand count correct (6 + dripCount*4), this.areaY correctly stored for draw(), halfW zero-guard in place, curveVertex outline matches brief spec exactly with correct anchor placement, roll range updated to 10 and case 10 dispatches correctly.

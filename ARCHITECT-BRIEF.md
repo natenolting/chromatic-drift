@@ -1787,3 +1787,72 @@ Net fxrand change per circle: −1 (was 2 for weights, now 1). Total constructor
 - Constructor fxrand count: 13; draw() fxrand: 0; both commented
 - Roll range updated to 9; case 9 dispatches SpiralCoilElement
 - Write `REVIEW-REQUEST.md` when done
+
+---
+
+## Step 25 — DripElement: stalactite drips hanging from the top of a grid area
+
+### Context
+- Step 24 committed. Build on current `sketch.js`.
+- New element class. 3–14 filled teardrop/stalactite shapes hanging from the top edge of a selected grid area. Filled shapes, no stroke. Each drip has a slight lateral sway from noise.
+
+### Class: DripElement
+
+**Constructor params:** `(activePalette, pgW, pgH, grid)`
+
+**fxrand() sequence (constructor only, draw() = 0):**
+- #1: color index → parse hex to `{r, g, b}` (standard pattern)
+- #2–#5: grid area selection — standard 4-call pattern
+- #6: dripCount — `3 + Math.floor(fxrand() * 12)` → 3–14 drips
+- Per drip (4 fxrand each, #7+):
+  - cx: `areaX + fxrand() * areaW`
+  - len: `areaH * (0.1 + fxrand() * 0.6)` → 10%–70% of area height
+  - halfW: `Math.max(2, Math.floor(fxrand() * Math.floor(grid.cells[0].w / 6)))` → up to cellW/6 px half-width
+  - noiseOffset: `fxrand() * 999`
+
+**Store on `this`:** `r, g, b`, `areaY` (needed in draw for top-edge attachment), `drips[]` array of `{cx, len, halfW, noiseOffset}`
+
+**Total constructor fxrand: 6 + dripCount * 4. draw() fxrand: 0.**
+
+### draw(g) method
+
+- `g.noStroke()`
+- `g.fill(this.r, this.g, this.b)`
+- For each drip:
+  - Compute swayed center: `const ccx = drip.cx + (noise(drip.noiseOffset) - 0.5) * drip.halfW * 0.5`
+  - Draw teardrop outline using `g.beginShape()` / `g.curveVertex()` / `g.endShape(CLOSE)`:
+    ```
+    g.beginShape()
+    g.curveVertex(ccx, this.areaY)                                         // anchor
+    g.curveVertex(ccx - drip.halfW * 0.3,  this.areaY)                    // top-left
+    g.curveVertex(ccx - drip.halfW,        this.areaY + drip.len * 0.30)  // widest left
+    g.curveVertex(ccx - drip.halfW * 0.5,  this.areaY + drip.len * 0.65) // narrowing left
+    g.curveVertex(ccx - drip.halfW * 0.1,  this.areaY + drip.len * 0.90) // near tip left
+    g.curveVertex(ccx,                     this.areaY + drip.len)         // tip
+    g.curveVertex(ccx + drip.halfW * 0.1,  this.areaY + drip.len * 0.90) // near tip right
+    g.curveVertex(ccx + drip.halfW * 0.5,  this.areaY + drip.len * 0.65) // narrowing right
+    g.curveVertex(ccx + drip.halfW,        this.areaY + drip.len * 0.30)  // widest right
+    g.curveVertex(ccx + drip.halfW * 0.3,  this.areaY)                    // top-right
+    g.curveVertex(ccx, this.areaY)                                         // anchor
+    g.endShape(CLOSE)
+    ```
+
+### Roll integration
+- Extend roll range from `fxrand() * 9` to `fxrand() * 10`
+- Add `case 10:` dispatching `new DripElement(activePalette, pgW, pgH, grid)`
+
+### Placement in sketch.js
+- Add `DripElement` class after `SpiralCoilElement` (before the separator + `measureCoverage`)
+- Update roll range line and add case 10 only
+
+### Flags
+- `this.areaY` must be stored on `this` — used in draw() as the top-edge attachment y
+- `curveVertex()` requires the first and last calls to be anchors (Catmull-Rom) — they shape the curve but are not drawn; the spec above includes them explicitly
+- `(noise(drip.noiseOffset) - 0.5)` — p5's noise() returns 0–1; subtracting 0.5 centers the sway around 0
+- `halfW` minimum 2 — `Math.max(2, ...)` guard for tiny cells
+
+### Definition of done
+- `DripElement` class present after `SpiralCoilElement`
+- Constructor fxrand count: `6 + dripCount * 4`; draw() fxrand: 0; both commented
+- Roll range updated to 10; case 10 dispatches DripElement
+- Write `REVIEW-REQUEST.md` when done

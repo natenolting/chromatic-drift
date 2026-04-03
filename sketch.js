@@ -897,6 +897,86 @@ class SpiralCoilElement {
 // ──────────────────────────────────────────────────────────────────────────────
 
 /**
+ * DripElement — stalactite drips hanging from the top edge of a selected grid area.
+ * Each drip is a filled teardrop shape with a slight noise-driven lateral sway.
+ * Consumes zero fxrand() in draw().
+ * Constructor fxrand() count: 6 + dripCount * 4
+ */
+class DripElement {
+	/**
+	 * @param {string[]} activePalette - Expanded palette of hex color strings.
+	 * @param {number} pgW - Width of the pg graphics buffer in pixels.
+	 * @param {number} pgH - Height of the pg graphics buffer in pixels.
+	 * @param {Grid} grid - The active grid instance.
+	 */
+	constructor(activePalette, pgW, pgH, grid) {
+		// fxrand() #1: color index
+		const hex = activePalette[Math.floor(fxrand() * activePalette.length)];
+		const sh = hex.replace('#', '');
+		this.r = parseInt(sh.substring(0, 2), 16);
+		this.g = parseInt(sh.substring(2, 4), 16);
+		this.b = parseInt(sh.substring(4, 6), 16);
+		// fxrand() #2–#5: grid area selection — same pattern as SpiralCoilElement
+		const startCol = Math.floor(fxrand() * grid.cols);
+		const startRow = Math.floor(fxrand() * grid.rows);
+		const cellsW = 1 + Math.floor(fxrand() * (grid.cols - startCol));
+		const cellsH = 1 + Math.floor(fxrand() * (grid.rows - startRow));
+		const endCol = startCol + cellsW - 1;
+		const endRow = startRow + cellsH - 1;
+		const topLeft = grid.cellAt(startCol, startRow);
+		const bottomRight = grid.cellAt(endCol, endRow);
+		const areaX = topLeft.x;
+		this.areaY = topLeft.y; // stored — used in draw() as top-edge attachment
+		const areaW = bottomRight.x + bottomRight.w - topLeft.x;
+		const areaH = bottomRight.y + bottomRight.h - topLeft.y;
+		// fxrand() #6: drip count — 3–14
+		const dripCount = 3 + Math.floor(fxrand() * 12);
+		// fxrand() #7+ (4 per drip): cx, len, halfW, noiseOffset
+		this.drips = [];
+		for (let i = 0; i < dripCount; i++) {
+			this.drips.push({
+				cx:          areaX + fxrand() * areaW,
+				len:         areaH * (0.1 + fxrand() * 0.6),                           // 10%–70% of area height
+				halfW:       Math.max(2, Math.floor(fxrand() * Math.floor(grid.cells[0].w / 6))), // up to cellW/6
+				noiseOffset: fxrand() * 999,
+			});
+		}
+	}
+
+	/**
+	 * Draws stalactite drips hanging from the top edge of the selected grid area.
+	 * Consumes zero fxrand() calls — all randomness is in the constructor.
+	 * @param {p5.Graphics} g - The graphics buffer to draw onto (elementsCanvas).
+	 */
+	draw(g) {
+		g.noStroke();
+		g.fill(this.r, this.g, this.b);
+		for (const drip of this.drips) {
+			// Slight lateral sway from noise — centered around 0
+			const ccx = drip.cx + (noise(drip.noiseOffset) - 0.5) * drip.halfW * 0.5;
+			const y0 = this.areaY;
+			const len = drip.len;
+			const hw = drip.halfW;
+			g.beginShape();
+			g.curveVertex(ccx,              y0);                    // anchor
+			g.curveVertex(ccx - hw * 0.3,   y0);                    // top-left
+			g.curveVertex(ccx - hw,         y0 + len * 0.30);       // widest left
+			g.curveVertex(ccx - hw * 0.5,   y0 + len * 0.65);       // narrowing left
+			g.curveVertex(ccx - hw * 0.1,   y0 + len * 0.90);       // near tip left
+			g.curveVertex(ccx,              y0 + len);               // tip
+			g.curveVertex(ccx + hw * 0.1,   y0 + len * 0.90);       // near tip right
+			g.curveVertex(ccx + hw * 0.5,   y0 + len * 0.65);       // narrowing right
+			g.curveVertex(ccx + hw,         y0 + len * 0.30);       // widest right
+			g.curveVertex(ccx + hw * 0.3,   y0);                    // top-right
+			g.curveVertex(ccx,              y0);                    // anchor
+			g.endShape(CLOSE);
+		}
+	}
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+
+/**
  * Measures the fraction of non-transparent pixels in a p5 graphics buffer.
  * Sample every 8th pixel in both axes for performance.
  * Must be called after elements have been drawn to the target canvas.
@@ -1014,7 +1094,7 @@ function draw() {
 		) {
 			// Roll selects element type. Range: 1–<number of element types>.
 			// As more elements are added: increase roll range and add a new case.
-			const roll = 1 + Math.floor(fxrand() * 9); // 1, 2, 3, 4, 5, 6, 7, 8, or 9
+			const roll = 1 + Math.floor(fxrand() * 10); // 1–10
 			let element;
 			switch (roll) {
 				case 1:
@@ -1043,6 +1123,9 @@ function draw() {
 					break;
 				case 9:
 					element = new SpiralCoilElement(activePalette, pgW, pgH, grid);
+					break;
+				case 10:
+					element = new DripElement(activePalette, pgW, pgH, grid);
 					break;
 				default:
 					element = new GrainElement(activePalette, pgW, pgH);

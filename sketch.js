@@ -1221,7 +1221,12 @@ function draw() {
 		// Composite elements onto pg
 		pg.image(elementsCanvas, 0, 0, pgW, pgH);
 
-		$fx.features({ Palette: paletteNames[paletteIndex] });
+		$fx.features({
+			"Palette": paletteNames[paletteIndex],
+			"Orientation": isPortrait ? "Portrait" : "Landscape",
+			"Grid": cols <= 12 ? "Coarse" : cols <= 30 ? "Medium" : "Fine",
+			"Colors": activePalette.length,
+		});
 
 		pgReady = true;
 		$fx.preview();

@@ -7,8 +7,8 @@ Last updated: 2026-04-03
 
 ## Active Step
 
-**Step 21 — Next element type or refinement (TBD)**
-Steps 1–20 complete and committed. Ready for next direction from Project Owner.
+**Step 22 — Next element type (TBD)**
+Steps 1–21 complete and committed. Ready for next direction from Project Owner.
 
 ---
 
@@ -16,16 +16,17 @@ Steps 1–20 complete and committed. Ready for next direction from Project Owner
 
 - Scaffold: `index.html`, `sketch.js`, `style.css`, `fxhash.min.js` in place
 - Grid system: `Cell` and `Grid` classes in `sketch.js`
-- Steps 2–7 complete
+- Steps 2–21 complete:
   - `preload()` loads `1000.json` and `palette-names.json`
   - `ColorField` paints flat palette color to `pg`
   - `elementsCanvas` transparent, receives textural elements
-  - `GrainElement`: scatters 30–80 colored rects per draw() call (Step 6, commit c613201)
-  - `GridLineElement`: h/v lines with noise wobble through cell centers (Steps 7–8, 13)
-  - `WaveElement`: filled sinusoidal ribbon with noise wobble on both edges (Steps 11, 13)
-  - `TopoContourElement`: wobbly rings sized to grid area, per-ring stroke weight (Steps 12–15)
-  - `RingScatterElement`: 5–25 organic circles per area, per-segment calligraphic stroke weight (Steps 16–19)
-  - Roll-based element selection: while loop up to 50 iterations, roll 1–5 (Step 10)
+  - `GrainElement`: scatters 30–80 colored rects per draw() call
+  - `GridLineElement`: h/v lines with noise wobble through cell centers
+  - `WaveElement`: filled sinusoidal ribbon with noise wobble on both edges
+  - `TopoContourElement`: wobbly rings sized to grid area, per-ring stroke weight
+  - `RingScatterElement`: 5–25 organic circles per area, per-segment calligraphic stroke weight
+  - `ZigzagMountainElement`: 2–4 layered filled silhouette mountain ranges, noise-wobbled peaks, alpha depth recession (Step 21)
+  - Roll-based element selection: while loop up to 50 iterations, roll 1–6
   - Palette bar at bottom of elementsCanvas for visual debugging
   - `grid` instantiated in `draw()` — cols 4–53 (fxrand), rows derived for square cells
 
@@ -37,5 +38,6 @@ Steps 1–20 complete and committed. Ready for next direction from Project Owner
 - Coverage measured via `measureCoverage(elementsCanvas)` — every 8th pixel, alpha > 0
 - Palette: index via `fxrand()` from `1000.json`, name from `palette-names.json`
 - Grid: cols 4–53 (fxrand), rows = `Math.round(cols * pgH / pgW)` for square cells
-- Stroke weight ceiling: `Math.floor(cellW / 2)` for GridLineElement, TopoContourElement, RingScatterElement (Step 20)
+- Stroke weight ceiling: `Math.floor(cellW / 2)` for GridLineElement, TopoContourElement, RingScatterElement
+- ZigzagMountainElement: filled silhouettes (noStroke), alpha 120→220 back-to-front, valley y fixed at 60% of peakH
 - fxrand() order: isPortrait(1) → paletteIndex(2) → random color index(3) → ColorField.coverage(4) → cols(5) → expandCount(6) → GrainElement constructor(7–8) → GridLineElement constructor(9) → while loop(10+)
